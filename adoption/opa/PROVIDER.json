@@ -1,0 +1,178 @@
+{
+ "advisories": {
+  "checkedAt": "2026-12-23T19:27:18Z",
+  "result": {
+   "asked": {
+    "Go": 86
+   },
+   "notSeen": [
+    "the image's two base packages, wolfi-baselayout and ca-certificates-bundle: not asked",
+    "whether OPA calls the affected code: the check compares names and versions only",
+    "an advisory published after checkedAt"
+   ],
+   "open": []
+  },
+  "sources": [
+   "osv.dev, asked by package name and exact version"
+  ]
+ },
+ "closure": [
+  {
+   "fileName": "opa-1.23.3-static.index.json",
+   "kind": "oci-index",
+   "licence": {
+    "basis": "its linux/amd64 image; the same union",
+    "derived": true,
+    "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0",
+    "files": []
+   },
+   "package": "opa",
+   "plannedMirrorObject": "sha256/897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2",
+   "purl": "pkg:oci/opa@sha256%3A897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2?repository_url=docker.io%2Fopenpolicyagent%2Fopa&tag=1.23.3-static",
+   "sha256": "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2",
+   "size": 645,
+   "sourceUrl": "https://registry-1.docker.io/v2/openpolicyagent/opa/manifests/sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2",
+   "uploadTime": "2026-12-16T19:21:58Z",
+   "version": "1.23.3-static"
+  },
+  {
+   "fileName": "opa-1.23.3-static.linux-amd64.manifest.json",
+   "kind": "oci-manifest",
+   "licence": {
+    "basis": "its two layers; the same union",
+    "derived": true,
+    "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0",
+    "files": []
+   },
+   "package": "opa",
+   "plannedMirrorObject": "sha256/4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f",
+   "purl": null,
+   "sha256": "4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f",
+   "size": 673,
+   "sourceUrl": "https://registry-1.docker.io/v2/openpolicyagent/opa/manifests/sha256:4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f",
+   "uploadTime": "2026-12-16T19:21:58Z",
+   "version": "1.23.3-static"
+  },
+  {
+   "fileName": "opa-1.23.3-static.linux-amd64.layer-1.tar.gz",
+   "kind": "oci-layer",
+   "licence": {
+    "basis": "the two base packages; declared, text not read",
+    "derived": true,
+    "expression": "MIT AND MPL-2.0",
+    "files": []
+   },
+   "package": "opa",
+   "plannedMirrorObject": "sha256/bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+   "purl": null,
+   "sha256": "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+   "size": 115553,
+   "sourceUrl": "https://registry-1.docker.io/v2/openpolicyagent/opa/blobs/sha256:bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+   "uploadTime": "2026-12-16T19:21:58Z",
+   "version": "1.23.3-static"
+  },
+  {
+   "fileName": "opa-1.23.3-static.linux-amd64.layer-2.tar.gz",
+   "kind": "oci-layer",
+   "licence": {
+    "basis": "holds only the OPA binary; the same union",
+    "derived": true,
+    "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0",
+    "files": []
+   },
+   "package": "opa",
+   "plannedMirrorObject": "sha256/c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b",
+   "purl": null,
+   "sha256": "c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b",
+   "size": 30210803,
+   "sourceUrl": "https://registry-1.docker.io/v2/openpolicyagent/opa/blobs/sha256:c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b",
+   "uploadTime": "2026-12-16T19:21:58Z",
+   "version": "1.23.3-static"
+  },
+  {
+   "fileName": "opa_linux_amd64_static",
+   "kind": "release-asset",
+   "licence": {
+    "basis": "union of OPA's own code (Apache-2.0, text c6596eb7), its 84 module rows and the Go standard library",
+    "derived": true,
+    "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0",
+    "files": []
+   },
+   "package": "opa",
+   "plannedMirrorObject": "sha256/eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
+   "purl": "pkg:golang/github.com/open-policy-agent/opa@v1.23.3",
+   "sha256": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
+   "size": 64895610,
+   "sourceUrl": "https://github.com/open-policy-agent/opa/releases/download/v1.23.3/opa_linux_amd64_static",
+   "uploadTime": "2026-12-16T19:21:58Z",
+   "version": "v1.23.3"
+  }
+ ],
+ "closureBasis": "the image index, its linux/amd64 manifest and that manifest's two layers, read by digest",
+ "dossier": "TRUST-SAFE-ADOPT-PINS-001",
+ "evidenceState": "PACKET_PUBLISHED",
+ "image": {
+  "binary": {
+   "equalsReleaseAsset": true,
+   "path": "/opa",
+   "sha256": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+  },
+  "config": {
+   "cmd": [
+    "run"
+   ],
+   "digest": "sha256:d56d988c8124e77b7c69ac7d9be64e58b52983e4ba06bce263ae9f995b385243",
+   "entrypoint": [
+    "/opa"
+   ],
+   "layerIdsEqualLayers": true,
+   "read": true,
+   "size": 2936,
+   "user": "1000:1000"
+  },
+  "installUnit": "sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2",
+  "layers": [
+   "sha256:bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+   "sha256:c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b"
+  ],
+  "linuxAmd64": "sha256:4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f",
+  "notPinned": [
+   {
+    "digest": "sha256:3e95ab1005e31e5b73d0bc6c41fc4c25eb1eda670d846e90a1382c91d8309161",
+    "platform": "linux/arm64",
+    "reason": "never read; this record is for linux/amd64 only"
+   }
+  ],
+  "reference": "docker.io/openpolicyagent/opa:1.23.3-static"
+ },
+ "licenceConditions": "NOTICE.md",
+ "mirror": {
+  "due": "with the packet that installs the files",
+  "state": "NOT_DONE"
+ },
+ "moduleId": "external.opa-engine",
+ "pinnedAt": "2026-12-23T19:27:00Z",
+ "platform": "linux/amd64",
+ "quarantine": {
+  "decisionRef": "OQ-6 (owner, 2026-11-20): 7 days, security exemption",
+  "exemption": {
+   "kind": "SECURITY_UPDATE",
+   "used": false
+  },
+  "minimumDays": 7,
+  "policyItem": "SUPPLY-QUARANTINE-001",
+  "source": "OWNER_DECISION"
+ },
+ "role": "BASELINE",
+ "selectable": false,
+ "signatures": "not verified; no signature was read. A later packet that ships the files verifies them.",
+ "source": {
+  "cgo": false,
+  "commit": "709b0ad609bf523d997db014361069a2e2ba56c2",
+  "go": "go1.27.5",
+  "repository": "github.com/open-policy-agent/opa",
+  "tag": "v1.23.3"
+ },
+ "uploadTimeBasis": "the release's publication time; the registry stored the OPA layer at 2026-12-16T19:10:37Z",
+ "version": "1.23.3"
+}

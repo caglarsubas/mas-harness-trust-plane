@@ -1,0 +1,1911 @@
+{
+ "bomFormat": "CycloneDX",
+ "components": [
+  {
+   "bom-ref": "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0"
+    }
+   ],
+   "name": "opa-1.23.3-static.index.json",
+   "properties": [
+    {
+     "name": "planeon:size",
+     "value": "645"
+    },
+    {
+     "name": "planeon:plannedMirrorObject",
+     "value": "sha256/897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
+    },
+    {
+     "name": "planeon:uploadTime",
+     "value": "2026-12-16T19:21:58Z"
+    },
+    {
+     "name": "r09:image-ref",
+     "value": "docker.io/openpolicyagent/opa:1.23.3-static"
+    },
+    {
+     "name": "r09:platform-not-pinned",
+     "value": "linux/arm64 sha256:3e95ab1005e31e5b73d0bc6c41fc4c25eb1eda670d846e90a1382c91d8309161"
+    }
+   ],
+   "purl": "pkg:oci/opa@sha256%3A897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2?repository_url=docker.io%2Fopenpolicyagent%2Fopa&tag=1.23.3-static",
+   "type": "container",
+   "version": "1.23.3-static"
+  },
+  {
+   "bom-ref": "4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0"
+    }
+   ],
+   "name": "opa-1.23.3-static.linux-amd64.manifest.json",
+   "properties": [
+    {
+     "name": "planeon:size",
+     "value": "673"
+    },
+    {
+     "name": "planeon:plannedMirrorObject",
+     "value": "sha256/4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f"
+    },
+    {
+     "name": "planeon:uploadTime",
+     "value": "2026-12-16T19:21:58Z"
+    },
+    {
+     "name": "r09:platform",
+     "value": "linux/amd64"
+    },
+    {
+     "name": "r09:config-read",
+     "value": "sha256:d56d988c8124e77b7c69ac7d9be64e58b52983e4ba06bce263ae9f995b385243 2936 bytes"
+    }
+   ],
+   "type": "container",
+   "version": "1.23.3-static"
+  },
+  {
+   "bom-ref": "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+   "components": [
+    {
+     "bom-ref": "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d!pkg:apk/wolfi/wolfi-baselayout@20230201-r31?arch=x86_64",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "wolfi-baselayout",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "package of the base layer, from its package record"
+      },
+      {
+       "name": "r09:licence-declared",
+       "value": "MIT"
+      }
+     ],
+     "purl": "pkg:apk/wolfi/wolfi-baselayout@20230201-r31?arch=x86_64",
+     "type": "library",
+     "version": "20230201-r31"
+    },
+    {
+     "bom-ref": "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d!pkg:apk/wolfi/ca-certificates-bundle@20261118-r0?arch=x86_64",
+     "licenses": [
+      {
+       "expression": "MPL-2.0 AND MIT"
+      }
+     ],
+     "name": "ca-certificates-bundle",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "package of the base layer, from its package record"
+      },
+      {
+       "name": "r09:licence-declared",
+       "value": "MPL-2.0 AND MIT"
+      }
+     ],
+     "purl": "pkg:apk/wolfi/ca-certificates-bundle@20261118-r0?arch=x86_64",
+     "type": "library",
+     "version": "20261118-r0"
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "MIT AND MPL-2.0"
+    }
+   ],
+   "name": "opa-1.23.3-static.linux-amd64.layer-1.tar.gz",
+   "properties": [
+    {
+     "name": "planeon:size",
+     "value": "115553"
+    },
+    {
+     "name": "planeon:plannedMirrorObject",
+     "value": "sha256/bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d"
+    },
+    {
+     "name": "planeon:uploadTime",
+     "value": "2026-12-16T19:21:58Z"
+    }
+   ],
+   "type": "file",
+   "version": "1.23.3-static"
+  },
+  {
+   "bom-ref": "c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0"
+    }
+   ],
+   "name": "opa-1.23.3-static.linux-amd64.layer-2.tar.gz",
+   "properties": [
+    {
+     "name": "planeon:size",
+     "value": "30210803"
+    },
+    {
+     "name": "planeon:plannedMirrorObject",
+     "value": "sha256/c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b"
+    },
+    {
+     "name": "planeon:uploadTime",
+     "value": "2026-12-16T19:21:58Z"
+    },
+    {
+     "name": "r09:contains",
+     "value": "/opa sha256 eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+    }
+   ],
+   "type": "file",
+   "version": "1.23.3-static"
+  },
+  {
+   "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
+   "components": [
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/agnivade/levenshtein@v1.2.2",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/agnivade/levenshtein",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/agnivade/levenshtein@v1.2.2",
+     "type": "library",
+     "version": "v1.2.2"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/beorn7/perks@v1.0.1",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/beorn7/perks",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/beorn7/perks@v1.0.1",
+     "type": "library",
+     "version": "v1.0.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/cenkalti/backoff/v5@v5.0.3",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/cenkalti/backoff/v5",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/cenkalti/backoff/v5@v5.0.3",
+     "type": "library",
+     "version": "v5.0.3"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/cespare/xxhash/v2@v2.3.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/cespare/xxhash/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/cespare/xxhash/v2@v2.3.0",
+     "type": "library",
+     "version": "v2.3.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/clipperhouse/displaywidth@v0.10.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/clipperhouse/displaywidth",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/clipperhouse/displaywidth@v0.10.0",
+     "type": "library",
+     "version": "v0.10.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/clipperhouse/uax29/v2@v2.6.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/clipperhouse/uax29/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/clipperhouse/uax29/v2@v2.6.0",
+     "type": "library",
+     "version": "v2.6.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/dgraph-io/badger/v4@v4.9.6",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/dgraph-io/badger/v4",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/dgraph-io/badger/v4@v4.9.6",
+     "type": "library",
+     "version": "v4.9.6"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/dgraph-io/ristretto/v2@v2.2.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/dgraph-io/ristretto/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/dgraph-io/ristretto/v2@v2.2.0",
+     "type": "library",
+     "version": "v2.2.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/dustin/go-humanize@v1.0.1",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/dustin/go-humanize",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/dustin/go-humanize@v1.0.1",
+     "type": "library",
+     "version": "v1.0.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/fatih/color@v1.18.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/fatih/color",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/fatih/color@v1.18.0",
+     "type": "library",
+     "version": "v1.18.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/felixge/httpsnoop@v1.1.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/felixge/httpsnoop",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/felixge/httpsnoop@v1.1.0",
+     "type": "library",
+     "version": "v1.1.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/fsnotify/fsnotify@v1.10.1",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "github.com/fsnotify/fsnotify",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/fsnotify/fsnotify@v1.10.1",
+     "type": "library",
+     "version": "v1.10.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/go-logr/logr@v1.4.4",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/go-logr/logr",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/go-logr/logr@v1.4.4",
+     "type": "library",
+     "version": "v1.4.4"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/go-logr/stdr@v1.2.2",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/go-logr/stdr",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/go-logr/stdr@v1.2.2",
+     "type": "library",
+     "version": "v1.2.2"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/gobwas/glob@v1.1.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/gobwas/glob",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/gobwas/glob@v1.1.0",
+     "type": "library",
+     "version": "v1.1.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/google/flatbuffers@v25.2.10+incompatible",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/google/flatbuffers",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/google/flatbuffers@v25.2.10+incompatible",
+     "type": "library",
+     "version": "v25.2.10+incompatible"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/google/uuid@v1.6.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "github.com/google/uuid",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/google/uuid@v1.6.0",
+     "type": "library",
+     "version": "v1.6.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/grpc-ecosystem/grpc-gateway/v2@v2.31.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "github.com/grpc-ecosystem/grpc-gateway/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/grpc-ecosystem/grpc-gateway/v2@v2.31.0",
+     "type": "library",
+     "version": "v2.31.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/hashicorp/golang-lru/v2@v2.0.7",
+     "licenses": [
+      {
+       "expression": "MPL-2.0"
+      }
+     ],
+     "name": "github.com/hashicorp/golang-lru/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/hashicorp/golang-lru/v2@v2.0.7",
+     "type": "library",
+     "version": "v2.0.7"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/huandu/go-clone@v1.7.3",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/huandu/go-clone",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/huandu/go-clone@v1.7.3",
+     "type": "library",
+     "version": "v1.7.3"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/huandu/go-sqlbuilder@v1.44.1",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/huandu/go-sqlbuilder",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/huandu/go-sqlbuilder@v1.44.1",
+     "type": "library",
+     "version": "v1.44.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/huandu/xstrings@v1.4.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/huandu/xstrings",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/huandu/xstrings@v1.4.0",
+     "type": "library",
+     "version": "v1.4.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/klauspost/compress@v1.20.5",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause AND Apache-2.0 AND MIT"
+      }
+     ],
+     "name": "github.com/klauspost/compress",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/klauspost/compress@v1.20.5",
+     "type": "library",
+     "version": "v1.20.5"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/blackmagic@v1.0.4",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/blackmagic",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/blackmagic@v1.0.4",
+     "type": "library",
+     "version": "v1.0.4"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/dsig@v1.4.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/dsig",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/dsig@v1.4.0",
+     "type": "library",
+     "version": "v1.4.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/httpcc@v1.0.1",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/httpcc",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/httpcc@v1.0.1",
+     "type": "library",
+     "version": "v1.0.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/httprc/v3@v3.0.6",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/httprc/v3",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/httprc/v3@v3.0.6",
+     "type": "library",
+     "version": "v3.0.6"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/jwx/v3@v3.4.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/jwx/v3",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/jwx/v3@v3.4.0",
+     "type": "library",
+     "version": "v3.4.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/lestrrat-go/option/v2@v2.0.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/lestrrat-go/option/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/lestrrat-go/option/v2@v2.0.0",
+     "type": "library",
+     "version": "v2.0.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/mattn/go-colorable@v0.1.14",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/mattn/go-colorable",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/mattn/go-colorable@v0.1.14",
+     "type": "library",
+     "version": "v0.1.14"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/mattn/go-isatty@v0.0.20",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/mattn/go-isatty",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/mattn/go-isatty@v0.0.20",
+     "type": "library",
+     "version": "v0.0.20"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/mattn/go-runewidth@v0.0.19",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/mattn/go-runewidth",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/mattn/go-runewidth@v0.0.19",
+     "type": "library",
+     "version": "v0.0.19"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/munnerz/goautoneg@v0.0.0-20191010083416-a7dc8b61c822",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "github.com/munnerz/goautoneg",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/munnerz/goautoneg@v0.0.0-20191010083416-a7dc8b61c822",
+     "type": "library",
+     "version": "v0.0.0-20191010083416-a7dc8b61c822"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/olekukonko/cat@v0.0.0-20250911104152-50322a0618f6",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/olekukonko/cat",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/olekukonko/cat@v0.0.0-20250911104152-50322a0618f6",
+     "type": "library",
+     "version": "v0.0.0-20250911104152-50322a0618f6"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/olekukonko/errors@v1.2.0",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/olekukonko/errors",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/olekukonko/errors@v1.2.0",
+     "type": "library",
+     "version": "v1.2.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/olekukonko/ll@v0.1.6",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/olekukonko/ll",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/olekukonko/ll@v0.1.6",
+     "type": "library",
+     "version": "v0.1.6"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/olekukonko/tablewriter@v1.1.5",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/olekukonko/tablewriter",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/olekukonko/tablewriter@v1.1.5",
+     "type": "library",
+     "version": "v1.1.5"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/opencontainers/go-digest@v1.0.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/opencontainers/go-digest",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/opencontainers/go-digest@v1.0.0",
+     "type": "library",
+     "version": "v1.0.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/opencontainers/image-spec@v1.1.1",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/opencontainers/image-spec",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/opencontainers/image-spec@v1.1.1",
+     "type": "library",
+     "version": "v1.1.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/prometheus/client_golang@v1.25.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/prometheus/client_golang",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/prometheus/client_golang@v1.25.0",
+     "type": "library",
+     "version": "v1.25.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/prometheus/client_model@v0.6.3",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/prometheus/client_model",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/prometheus/client_model@v0.6.3",
+     "type": "library",
+     "version": "v0.6.3"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/prometheus/common@v0.72.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/prometheus/common",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/prometheus/common@v0.72.0",
+     "type": "library",
+     "version": "v0.72.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/prometheus/procfs@v0.22.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/prometheus/procfs",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/prometheus/procfs@v0.22.0",
+     "type": "library",
+     "version": "v0.22.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/reeflective/readline@v1.3.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/reeflective/readline",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/reeflective/readline@v1.3.0",
+     "type": "library",
+     "version": "v1.3.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/rivo/uniseg@v0.4.7",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/rivo/uniseg",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/rivo/uniseg@v0.4.7",
+     "type": "library",
+     "version": "v0.4.7"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/sergi/go-diff@v1.4.5",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/sergi/go-diff",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/sergi/go-diff@v1.4.5",
+     "type": "library",
+     "version": "v1.4.5"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/sirupsen/logrus@v1.10.2",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/sirupsen/logrus",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/sirupsen/logrus@v1.10.2",
+     "type": "library",
+     "version": "v1.10.2"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/spf13/cobra@v1.10.2",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/spf13/cobra",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/spf13/cobra@v1.10.2",
+     "type": "library",
+     "version": "v1.10.2"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/spf13/pflag@v1.1.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "github.com/spf13/pflag",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/spf13/pflag@v1.1.0",
+     "type": "library",
+     "version": "v1.1.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/tetratelabs/wazero@v1.12.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/tetratelabs/wazero",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/tetratelabs/wazero@v1.12.0",
+     "type": "library",
+     "version": "v1.12.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/valyala/fastjson@v1.6.10",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/valyala/fastjson",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/valyala/fastjson@v1.6.10",
+     "type": "library",
+     "version": "v1.6.10"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/vektah/gqlparser/v2@v2.5.64",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "github.com/vektah/gqlparser/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/vektah/gqlparser/v2@v2.5.64",
+     "type": "library",
+     "version": "v2.5.64"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/xeipuuv/gojsonpointer@v0.0.0-20190905194746-02993c407bfb",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/xeipuuv/gojsonpointer",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/xeipuuv/gojsonpointer@v0.0.0-20190905194746-02993c407bfb",
+     "type": "library",
+     "version": "v0.0.0-20190905194746-02993c407bfb"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/xeipuuv/gojsonreference@v0.0.0-20180127040603-bd5ef7bd5415",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/xeipuuv/gojsonreference",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/xeipuuv/gojsonreference@v0.0.0-20180127040603-bd5ef7bd5415",
+     "type": "library",
+     "version": "v0.0.0-20180127040603-bd5ef7bd5415"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/github.com/yashtewari/glob-intersection@v0.2.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "github.com/yashtewari/glob-intersection",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/github.com/yashtewari/glob-intersection@v0.2.0",
+     "type": "library",
+     "version": "v0.2.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/auto/sdk@v1.2.1",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "go.opentelemetry.io/auto/sdk",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/auto/sdk@v1.2.1",
+     "type": "library",
+     "version": "v1.2.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/contrib/bridges/prometheus@v0.72.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/contrib/bridges/prometheus",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/contrib/bridges/prometheus@v0.72.0",
+     "type": "library",
+     "version": "v0.72.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp@v0.72.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp@v0.72.0",
+     "type": "library",
+     "version": "v0.72.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/log@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/log",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/log@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/metric@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/metric",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/metric@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/sdk@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/sdk",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/sdk@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/sdk/metric@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/sdk/metric",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/sdk/metric@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/otel/trace@v1.47.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0 AND BSD-3-Clause"
+      }
+     ],
+     "name": "go.opentelemetry.io/otel/trace",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/otel/trace@v1.47.0",
+     "type": "library",
+     "version": "v1.47.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.opentelemetry.io/proto/otlp@v1.11.1",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "go.opentelemetry.io/proto/otlp",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.opentelemetry.io/proto/otlp@v1.11.1",
+     "type": "library",
+     "version": "v1.11.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/go.yaml.in/yaml/v3@v3.0.6",
+     "licenses": [
+      {
+       "expression": "MIT AND Apache-2.0"
+      }
+     ],
+     "name": "go.yaml.in/yaml/v3",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/go.yaml.in/yaml/v3@v3.0.6",
+     "type": "library",
+     "version": "v3.0.6"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/net@v0.64.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/net",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/net@v0.64.0",
+     "type": "library",
+     "version": "v0.64.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/sync@v0.25.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/sync",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/sync@v0.25.0",
+     "type": "library",
+     "version": "v0.25.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/sys@v0.50.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/sys",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/sys@v0.50.0",
+     "type": "library",
+     "version": "v0.50.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/term@v0.48.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/term",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/term@v0.48.0",
+     "type": "library",
+     "version": "v0.48.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/text@v0.44.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/text",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/text@v0.44.0",
+     "type": "library",
+     "version": "v0.44.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/golang.org/x/time@v0.16.0",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "golang.org/x/time",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/golang.org/x/time@v0.16.0",
+     "type": "library",
+     "version": "v0.16.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/google.golang.org/genproto/googleapis/api@v0.0.0-20260928230214-8a89bd6388cc",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "google.golang.org/genproto/googleapis/api",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/google.golang.org/genproto/googleapis/api@v0.0.0-20260928230214-8a89bd6388cc",
+     "type": "library",
+     "version": "v0.0.0-20260928230214-8a89bd6388cc"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260928230214-8a89bd6388cc",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "google.golang.org/genproto/googleapis/rpc",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260928230214-8a89bd6388cc",
+     "type": "library",
+     "version": "v0.0.0-20260928230214-8a89bd6388cc"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/google.golang.org/grpc@v1.85.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "google.golang.org/grpc",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/google.golang.org/grpc@v1.85.0",
+     "type": "library",
+     "version": "v1.85.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/google.golang.org/protobuf@v1.36.12",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "google.golang.org/protobuf",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/google.golang.org/protobuf@v1.36.12",
+     "type": "library",
+     "version": "v1.36.12"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/gopkg.in/ini.v1@v1.68.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "gopkg.in/ini.v1",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/gopkg.in/ini.v1@v1.68.0",
+     "type": "library",
+     "version": "v1.68.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/gopkg.in/natefinch/lumberjack.v2@v2.2.1",
+     "licenses": [
+      {
+       "expression": "MIT"
+      }
+     ],
+     "name": "gopkg.in/natefinch/lumberjack.v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/gopkg.in/natefinch/lumberjack.v2@v2.2.1",
+     "type": "library",
+     "version": "v2.2.1"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/oras.land/oras-go/v2@v2.7.0",
+     "licenses": [
+      {
+       "expression": "Apache-2.0"
+      }
+     ],
+     "name": "oras.land/oras-go/v2",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/oras.land/oras-go/v2@v2.7.0",
+     "type": "library",
+     "version": "v2.7.0"
+    },
+    {
+     "bom-ref": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c!pkg:golang/stdlib@1.27.5",
+     "licenses": [
+      {
+       "expression": "BSD-3-Clause"
+      }
+     ],
+     "name": "stdlib",
+     "properties": [
+      {
+       "name": "r09:part",
+       "value": "Go module compiled into the binary, from its build info"
+      }
+     ],
+     "purl": "pkg:golang/stdlib@1.27.5",
+     "type": "library",
+     "version": "1.27.5"
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+    }
+   ],
+   "licenses": [
+    {
+     "expression": "Apache-2.0 AND BSD-3-Clause AND MIT AND MPL-2.0"
+    }
+   ],
+   "name": "opa_linux_amd64_static",
+   "properties": [
+    {
+     "name": "planeon:size",
+     "value": "64895610"
+    },
+    {
+     "name": "planeon:plannedMirrorObject",
+     "value": "sha256/eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+    },
+    {
+     "name": "planeon:uploadTime",
+     "value": "2026-12-16T19:21:58Z"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "-buildmode=exe"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "-compiler=gc"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "-tags=opa_wasm"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "CGO_ENABLED=0"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "GOARCH=amd64"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "GOOS=linux"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "GOAMD64=v1"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "vcs=git"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "vcs.revision=709b0ad609bf523d997db014361069a2e2ba56c2"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "vcs.time=2026-12-16T18:44:38Z"
+    },
+    {
+     "name": "r09:go-build",
+     "value": "vcs.modified=false"
+    }
+   ],
+   "purl": "pkg:golang/github.com/open-policy-agent/opa@v1.23.3",
+   "type": "application",
+   "version": "v1.23.3"
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "complete",
+   "assemblies": [
+    "external.opa-engine"
+   ],
+   "dependencies": [
+    "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
+   ]
+  },
+  {
+   "aggregate": "complete",
+   "assemblies": [
+    "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "dependsOn": [
+    "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
+   ],
+   "ref": "external.opa-engine"
+  },
+  {
+   "dependsOn": [
+    "4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f"
+   ],
+   "ref": "897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
+  },
+  {
+   "dependsOn": [
+    "bab2673cd00e70cefc3cc6baef4fec3f0397f62efe156a9ed3a197b8275fb12d",
+    "c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b"
+   ],
+   "ref": "4bd2c23131d6042d7d58be40d9ce735c950170634bdc9b6c3624f38ae6a3ed8f"
+  },
+  {
+   "dependsOn": [
+    "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+   ],
+   "ref": "c9717fde44c4af672be99002e0f596438617e528daeab978b6ff1f6c263a3e8b"
+  }
+ ],
+ "metadata": {
+  "component": {
+   "bom-ref": "external.opa-engine",
+   "name": "external.opa-engine",
+   "type": "library",
+   "version": "1.23.3"
+  },
+  "properties": [
+   {
+    "name": "planeon:platform",
+    "value": "linux/amd64"
+   },
+   {
+    "name": "r09:top-level",
+    "value": "exactly the artifacts the record pins"
+   },
+   {
+    "name": "r09:complete",
+    "value": "top level and edges; 0 artifacts hold native code without a list of what was compiled in"
+   },
+   {
+    "name": "r09:rows-status",
+    "value": "REVIEWED"
+   },
+   {
+    "name": "r09:rows-sha256",
+    "value": "b8d3fddb9deba42ecdd42538ea8dc0aed927858eb68e5bcb3161413ee2d7cc99"
+   },
+   {
+    "name": "r09:pins-sha256",
+    "value": "8440514bd53ebe43bfebc2f562efc9fe9b234105868b92957bb726eeb2554e8e"
+   },
+   {
+    "name": "r09:paper",
+    "value": "R09-STEP2-REVIEW.r5.md sha256 6774dbd8507d0b441dd405c7d8b2f31246314077fce09a300e971569cfb3085e"
+   },
+   {
+    "name": "r09:paper",
+    "value": "R09-313-LICENCE-FORM.r1.md sha256 96b4c4e2aaafa1c8d0905fa838ff46a72dc540255aebc32ded01416f70e189dd"
+   },
+   {
+    "name": "r09:paper",
+    "value": "R09-STEP2-ROUND2-RECORD.json sha256 cf543ec7eac24112d12fbfd8a10310b4e427ed364669d51f3f9d87b69596076b"
+   },
+   {
+    "name": "r09:paper",
+    "value": "RULING-TP1-ROUND-1.r0.md sha256 56d690b7e10eb822e7476c4e2cf9f883f8fa3a6b11d817e02f84163bc73c256a"
+   }
+  ],
+  "timestamp": "2026-12-23T19:27:00Z",
+  "tools": {
+   "components": [
+    {
+     "name": "r09-sbom-maker",
+     "type": "application",
+     "version": "0.6.0"
+    }
+   ]
+  }
+ },
+ "serialNumber": "urn:uuid:3538117e-1247-507b-a75b-68f770dd51e1",
+ "specVersion": "1.6",
+ "version": 1
+}

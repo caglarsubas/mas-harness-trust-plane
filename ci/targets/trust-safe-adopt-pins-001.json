@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "TRUST-SAFE-ADOPT-PINS-001",
+  "targets": [
+    {
+      "name": "trust-safe-adopt-dossiers",
+      "acceptedVariables": {},
+      "argvTemplate": [["python3", "-I", "-B", "-m", "unittest", "discover", "-s", "tests/adoption", "-p", "test_safety_dossiers.py"]]
+    }
+  ]
+}
