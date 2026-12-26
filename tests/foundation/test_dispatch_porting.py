@@ -28,7 +28,7 @@ class DispatchPortingTests(unittest.TestCase):
         rules = load_rules(ROOT / "ci/targets")
         self.assertEqual(
             {rule.name for rule in rules},
-            {"help", "prefetch", "policy-vectors", "guardrail-vectors", "streaming-failure-matrix", "usage-vectors", "observability-smoke", "authority-boundary", "security", "zero-bill"},
+            {"help", "prefetch", "policy-vectors", "guardrail-vectors", "streaming-failure-matrix", "usage-vectors", "observability-smoke", "authority-boundary", "security", "zero-bill", "trust-fix-002-regression", "trust-safe-adopt-dossiers"},
         )
         owners = {
             name: [rule.packet_id for rule in rules if rule.name == name]

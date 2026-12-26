@@ -1,0 +1,4051 @@
+{
+ "advisories": {
+  "checkedAt": "2026-12-23T19:27:18Z",
+  "copies": {
+   "asked": [
+    {
+     "askedAs": "Debian 13 openblas, without a version",
+     "component": "pkg:pypi/numpy@2.4.6",
+     "notices": [
+      "DEBIAN-CVE-2021-4048"
+     ],
+     "part": "OpenBLAS 0.3.31.188.0"
+    },
+    {
+     "askedAs": "PyPI click 8.3.1",
+     "component": "pkg:pypi/typer@0.29.4",
+     "note": "no notice found; the list does not show whether it knows the name",
+     "notices": [],
+     "part": "click 8.3.1"
+    },
+    {
+     "askedAs": "PyPI cloudpickle 3.1.2",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "note": "no notice found; the list does not show whether it knows the name",
+     "notices": [],
+     "part": "cloudpickle 3.1.2"
+    },
+    {
+     "askedAs": "Debian 13 libyaml, without a version",
+     "component": "pkg:pypi/pyyaml@6.0.5",
+     "notices": [
+      "DEBIAN-CVE-2013-6393",
+      "DEBIAN-CVE-2014-2525",
+      "DEBIAN-CVE-2014-9130",
+      "DEBIAN-CVE-2026-44842"
+     ],
+     "part": "libyaml 0.2.6"
+    },
+    {
+     "askedAs": "PyPI msgpack 1.1.0",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "notices": [
+      "GHSA-6v7p-g79w-8964",
+      "GHSA-j586-36cw-2gc2",
+      "PYSEC-2026-3625"
+     ],
+     "part": "msgpack 1.1.0"
+    },
+    {
+     "askedAs": "PyPI ruamel.yaml 0.16.7",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "note": "no notice found; the list does not show whether it knows the name. One number was looked at by reading the copy: see open",
+     "notices": [],
+     "part": "ruamel.yaml 0.16.7"
+    },
+    {
+     "askedAs": "PyPI backports.ssl-match-hostname 3.5.0.1",
+     "component": "pkg:pypi/urllib3@2.8.1",
+     "note": "no notice found; the list does not show whether it knows the name",
+     "notices": [],
+     "part": "ssl_match_hostname 3.5.0.1"
+    },
+    {
+     "askedAs": "PyPI ujson 1.35",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "notices": [
+      "GHSA-3j69-69wj-xqx2",
+      "GHSA-c38f-wx89-p2xg",
+      "GHSA-fh56-85cw-5pq6",
+      "GHSA-fm67-cv37-96ff",
+      "GHSA-wpqr-jcpx-745r",
+      "OSV-2021-955",
+      "PYSEC-2026-1056",
+      "PYSEC-2026-1057",
+      "PYSEC-2026-2293",
+      "PYSEC-2026-2294"
+     ],
+     "part": "ujson 1.35"
+    }
+   ],
+   "checkedAt": "2026-12-25T15:04:37Z",
+   "open": [
+    {
+     "aliases": [
+      "CVE-2021-4048"
+     ],
+     "component": "pkg:pypi/numpy@2.4.6",
+     "id": "DEBIAN-CVE-2021-4048",
+     "part": "OpenBLAS 0.3.31.188.0",
+     "reason": "By version: it names releases older than 0.3.18.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2013-6393"
+     ],
+     "component": "pkg:pypi/pyyaml@6.0.5",
+     "id": "DEBIAN-CVE-2013-6393",
+     "part": "libyaml 0.2.6",
+     "reason": "By version: it names releases older than 0.1.5.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2014-2525"
+     ],
+     "component": "pkg:pypi/pyyaml@6.0.5",
+     "id": "DEBIAN-CVE-2014-2525",
+     "part": "libyaml 0.2.6",
+     "reason": "By version: it names releases older than 0.1.6.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2014-9130"
+     ],
+     "component": "pkg:pypi/pyyaml@6.0.5",
+     "id": "DEBIAN-CVE-2014-9130",
+     "part": "libyaml 0.2.6",
+     "reason": "By version: it names 0.1.5 and 0.1.6.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2026-44842"
+     ],
+     "checkedBy": "the packet that makes planeon.presidio selectable; it has no id yet",
+     "component": "pkg:pypi/pyyaml@6.0.5",
+     "conditionBeforeUse": "Nothing uses pyyaml's C loaders or dumpers. Or the notice has a text by then and it is ruled not to apply.",
+     "id": "DEBIAN-CVE-2026-44842",
+     "part": "libyaml 0.2.6",
+     "reachedBy": "pyyaml's C loaders and dumpers (CLoader, CSafeLoader, CDumper and the like). Outside pyyaml the same names stand only in srsly/ruamel_yaml/cyaml.py, for classes of its own that need a module no wheel holds. The analyzer calls yaml.safe_load, which is pure Python.",
+     "reason": "The notice has no text and contradicts itself on 0.2.6: for Debian 12 and 13 it is named as affected, for Debian 14 as the repaired version.",
+     "verdict": "NOT_RULED_OUT"
+    },
+    {
+     "aliases": [
+      "CVE-2026-57585",
+      "PYSEC-2026-3625"
+     ],
+     "component": "pkg:pypi/srsly@2.5.6",
+     "id": "GHSA-6v7p-g79w-8964",
+     "part": "msgpack 1.1.0",
+     "reason": "Mended in the copy: msgpack/unpack_template.h 73, 408 and 415 clear the state after an error.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2026-114613"
+     ],
+     "checkedBy": "the packet that makes planeon.presidio selectable; it has no id yet",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "conditionBeforeUse": "srsly reads msgpack only from a model that is pinned by digest, or from what spaCy wrote itself in the same installation; the analyzer gets text (str) only, never raw bytes; nothing calls Unpacker.skip(). Or a release without the fault, after a new question to the list.",
+     "id": "GHSA-j586-36cw-2gc2",
+     "part": "msgpack 1.1.0",
+     "reachedBy": "First half: msgpack data given to srsly that is malformed or has a list or a map as a key. This code runs: spaCy and thinc read a language model and their own stored documents by it. The analyzer's default model is not pinned (requiredNotIncluded). Raw bytes given to the analyzer in place of a text are read as msgpack too: analyze() does not test the type, and spacy/language.py 1133 takes bytes as a stored document. Second half: Unpacker.skip(), which no file outside srsly/msgpack calls, tests apart.",
+     "reason": "The fault is in the copy, both halves: msgpack/unpack_template.h 345 does not release a value whose map key is refused, and after skip() a stale entry can be released twice (73 and 133).",
+     "verdict": "APPLIES"
+    },
+    {
+     "aliases": [],
+     "component": "pkg:pypi/srsly@2.5.6",
+     "id": "CVE-2019-20478",
+     "part": "ruamel.yaml 0.16.7",
+     "reason": "Taken out of the copy: load() and load_all() without a loader still take the one named unsafe (srsly/ruamel_yaml/main.py 957 to 965, 981 to 989), but all 15 methods that its class Constructor adds, the ones for Python objects among them, only raise an error (constructor.py 829 to 875). Found by reading, not named by the list. The number and its range are from memory, not checked.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2026-54911",
+      "PYSEC-2026-2294"
+     ],
+     "checkedBy": "the packet that makes planeon.presidio selectable; it has no id yet",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "conditionBeforeUse": "No bytes value goes into srsly's JSON functions. Or a release without the fault, after a new question to the list.",
+     "id": "GHSA-3j69-69wj-xqx2",
+     "part": "ujson 1.35",
+     "reachedBy": "a bytes value inside the data given to a function of srsly that writes or tests JSON. A text string cannot reach it. By the lines that call them, no caller in the 52 wheels was found that gives bytes; not every value was followed back to its source.",
+     "reason": "The fault is in the copy: ujson/lib/ultrajsonenc.c 330, 363 and 396 ask for one byte too few, and no line tests the bytes that follow. Bytes past the end are also written on, while room was reserved for the given length only (970), so a long run could write past the output buffer: read, not tested. The copy has no option that refuses bytes: ujson/objToJSON.c 619 always takes them.",
+     "verdict": "APPLIES"
+    },
+    {
+     "aliases": [
+      "CVE-2026-44660",
+      "PYSEC-2026-2293"
+     ],
+     "checkedBy": "the packet that makes planeon.presidio selectable; it has no id yet",
+     "component": "pkg:pypi/srsly@2.5.6",
+     "conditionBeforeUse": "Nothing calls srsly.ujson.dump. Or a release without the fault, after a new question to the list.",
+     "id": "GHSA-c38f-wx89-p2xg",
+     "part": "ujson 1.35",
+     "reachedBy": "srsly.ujson.dump, when the write to the file fails. No file of the 52 wheels calls it outside tests; srsly itself uses dumps.",
+     "reason": "The fault is in the copy: ujson/objToJSON.c 1008 returns after a failed write and does not release the text.",
+     "verdict": "APPLIES"
+    },
+    {
+     "aliases": [
+      "CVE-2021-45958",
+      "OSV-2021-955",
+      "PYSEC-2022-25"
+     ],
+     "component": "pkg:pypi/srsly@2.5.6",
+     "id": "GHSA-fh56-85cw-5pq6",
+     "part": "ujson 1.35",
+     "reason": "Mended in the copy: ujson/lib/ultrajsonenc.c 830, 848, 877 and 895 reserve the room for the indent.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2022-31117",
+      "PYSEC-2026-1056"
+     ],
+     "component": "pkg:pypi/srsly@2.5.6",
+     "id": "GHSA-fm67-cv37-96ff",
+     "part": "ujson 1.35",
+     "reason": "The lines are in the copy and cannot run: ujson/lib/ultrajsondec.c 451 and 873 need a second enlargement of one buffer, and the first one already takes the whole rest of the input.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "aliases": [
+      "CVE-2022-31116",
+      "PYSEC-2026-1057"
+     ],
+     "component": "pkg:pypi/srsly@2.5.6",
+     "id": "GHSA-wpqr-jcpx-745r",
+     "part": "ujson 1.35",
+     "reason": "Mended in the copy: ujson/lib/ultrajsondec.c 557 to 561 join surrogates only when the high half ended right before; 569 sets that mark.",
+     "verdict": "DOES_NOT_APPLY"
+    }
+   ],
+   "sources": [
+    "osv.dev, asked once, by the names in askedAs"
+   ]
+  },
+  "result": {
+   "asked": {
+    "Rust crates that pydantic-core lists": 101,
+    "packages inside setuptools": 12,
+    "wheels": 52
+   },
+   "notSeen": [
+    "code copied into 25 wheels, 66 parts in the SBOM: the list was asked about seven of them and about libyaml, chosen because they carry a version (copies). The other 59 parts were not asked; at least six of them name a version too",
+    "the compiled files behind copies: its verdicts rest on the sources that lie in the wheels, for libyaml and OpenBLAS on the version alone. A call that is built at run time, or that our own later code makes, is not seen",
+    "the 194 entries that licence.open lists for 27 wheels, a list that is not complete: not asked, and no parts of their own in the SBOM",
+    "native code of thirteen wheels that do not list what was compiled in",
+    "whether a crate that pydantic-core lists was compiled in, and whether the affected code is called: the check compares names and versions only",
+    "what requiredNotIncluded names: not asked",
+    "an advisory published after checkedAt"
+   ],
+   "open": [
+    {
+     "component": "pkg:cargo/serde_json@1.0.151",
+     "id": "RUSTSEC-2026-0649",
+     "reason": "As far as its bytes show, the raw value type is not in the compiled file: the marker that the input is compared with is absent. Two reviewers traced the compiled file apart from each other (evidence file sha256 f55dfeaef32cb53fe4521afc89d87777854de3660736c508b269966a50603117) and found one text reader, which reads a single number and no map.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "component": "pkg:cargo/serde_json@1.0.151",
+     "id": "RUSTSEC-2026-0650",
+     "reason": "As far as its bytes show, the raw value type is not in the compiled file: the marker that the input is compared with is absent. Two reviewers traced the compiled file apart from each other (evidence file sha256 f55dfeaef32cb53fe4521afc89d87777854de3660736c508b269966a50603117) and found one text reader, which reads a single number and no map.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "component": "pkg:cargo/serde_json@1.0.151",
+     "id": "RUSTSEC-2026-0659",
+     "reason": "As far as its bytes show, the affected reader is not in the compiled file. It needs JSON text read straight into a map with true/false keys; the error text in which the fault lies is absent. Two reviewers traced the compiled file apart from each other (evidence file sha256 f55dfeaef32cb53fe4521afc89d87777854de3660736c508b269966a50603117) and found one text reader, which reads a single number and no map and no true/false key. The library's source was not read.",
+     "verdict": "DOES_NOT_APPLY"
+    },
+    {
+     "component": "pkg:cargo/url@2.5.8",
+     "id": "RUSTSEC-2026-0592",
+     "reason": "As far as its bytes show, Url::origin is not in the compiled file: the scheme word blob, which it must compare, is absent from it. Also named GHSA-hrj5-67jp-wqp9.",
+     "verdict": "DOES_NOT_APPLY"
+    }
+   ]
+  },
+  "sources": [
+   "osv.dev, asked by package name and exact version"
+  ]
+ },
+ "closure": [
+  {
+   "fileName": "presidio_analyzer-2.2.366-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression; review r5; the wheel holds no licence file",
+    "derived": false,
+    "expression": "MIT",
+    "files": [],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-126",
+      "member": "presidio_analyzer/chunkers/character_based_text_chunker.py",
+      "source": "gliner-spacy",
+      "what": "based on gliner-spacy"
+     },
+     {
+      "class": "CODE",
+      "lines": "150-202",
+      "member": "presidio_analyzer/nlp_engine/stanza_nlp_engine.py",
+      "source": "spacy-stanza",
+      "what": "taken from spacy-stanza; 10 runs equal spacy's util.py (MIT)"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-194",
+      "member": "presidio_analyzer/predefined_recognizers/country_specific/singapore/sg_uen_recognizer.py",
+      "source": "page: code snippet",
+      "what": "check rule from a public code snippet"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-135",
+      "member": "presidio_analyzer/predefined_recognizers/country_specific/sweden/se_personnummer_recognizer.py",
+      "source": "LiteLLM",
+      "what": "mirrors LiteLLM's code"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-141",
+      "member": "presidio_analyzer/predefined_recognizers/generic/crypto_recognizer.py",
+      "source": "bech32; page: Rosetta Code",
+      "what": "two address checks: one from Rosetta Code, one from a bech32 reference"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-70",
+      "member": "presidio_analyzer/predefined_recognizers/country_specific/us/us_driver_license_recognizer.py",
+      "source": "see what",
+      "what": "list from a web site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-185",
+      "member": "presidio_analyzer/predefined_recognizers/generic/iban_patterns.py",
+      "source": "see what",
+      "what": "patterns based on a Wikipedia table"
+     }
+    ],
+    "openCount": {
+     "CODE": 5,
+     "TRACE": 2
+    }
+   },
+   "package": "presidio-analyzer",
+   "plannedMirrorObject": "sha256/ae5f29b92d3751521ecc6e5d59b93167381488692c371f9816af72681d3592a9",
+   "purl": "pkg:pypi/presidio-analyzer@2.2.366",
+   "requires": [
+    {
+     "met": true,
+     "package": "click",
+     "pinned": "8.5.1",
+     "requirement": "click (>=8.1.0,<9.0.0)"
+    },
+    {
+     "met": true,
+     "package": "numpy",
+     "pinned": "2.4.6",
+     "requirement": "numpy (>=1.19.0,<2.5.0)"
+    },
+    {
+     "met": true,
+     "package": "phonenumbers",
+     "pinned": "9.0.45",
+     "requirement": "phonenumbers (>=9.0.28,<10.0.0)"
+    },
+    {
+     "met": true,
+     "package": "preshed",
+     "pinned": "3.0.13",
+     "requirement": "preshed (<3.0.14)"
+    },
+    {
+     "met": true,
+     "package": "pydantic",
+     "pinned": "2.14.4",
+     "requirement": "pydantic (>=2.12.5,<3.0.0)"
+    },
+    {
+     "met": true,
+     "package": "pyyaml",
+     "pinned": "6.0.5",
+     "requirement": "pyyaml (>=6.0.3,<7.0.0)"
+    },
+    {
+     "met": true,
+     "package": "regex",
+     "pinned": "2026.12.10",
+     "requirement": "regex (>=2023.0.0)"
+    },
+    {
+     "met": true,
+     "package": "spacy",
+     "pinned": "3.8.21",
+     "requirement": "spacy (>=3.4.4,!=3.7.0,<4.0.0) ; python_version < \"3.14\""
+    },
+    {
+     "met": true,
+     "package": "tldextract",
+     "pinned": "5.4.0",
+     "requirement": "tldextract (>=5.3.1,<6.0.0)"
+    }
+   ],
+   "sha256": "ae5f29b92d3751521ecc6e5d59b93167381488692c371f9816af72681d3592a9",
+   "size": 295229,
+   "sourceUrl": "https://files.pythonhosted.org/packages/ac/15/1963007bc880b48c733b4bb3802e7001a3f831d117b5f6f82ca46f2e9b10/presidio_analyzer-2.2.366-py3-none-any.whl",
+   "uploadTime": "2026-10-27T09:06:32.888561Z",
+   "version": "2.2.366"
+  },
+  {
+   "fileName": "annotated_doc-0.0.7-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T1)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "annotated_doc-0.0.7.dist-info/licenses/LICENSE",
+      "sha256": "fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf",
+      "size": 1086
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-36",
+      "member": "annotated_doc/main.py",
+      "source": "typing_extensions",
+      "what": "class Doc: 9 of the file's 19 four-line runs equal typing_extensions 4.16.0 (PSF-2.0); no mark, direction not shown"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "annotated-doc",
+   "plannedMirrorObject": "sha256/6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6",
+   "purl": "pkg:pypi/annotated-doc@0.0.7",
+   "requires": [],
+   "sha256": "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6",
+   "size": 5286,
+   "sourceUrl": "https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl",
+   "uploadTime": "2026-11-18T11:06:54.096802Z",
+   "version": "0.0.7"
+  },
+  {
+   "fileName": "annotated_types-0.8.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T2)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "annotated_types-0.8.0.dist-info/licenses/LICENSE",
+      "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d",
+      "size": 1083
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "annotated-types",
+   "plannedMirrorObject": "sha256/f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+   "purl": "pkg:pypi/annotated-types@0.8.0",
+   "requires": [],
+   "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+   "size": 13427,
+   "sourceUrl": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+   "uploadTime": "2026-07-23T20:16:12.938651Z",
+   "version": "0.8.0"
+  },
+  {
+   "fileName": "anyio-4.16.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T3) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0",
+    "files": [
+     {
+      "member": "anyio-4.16.0.dist-info/licenses/LICENSE",
+      "sha256": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0",
+      "size": 1081
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1002-1012",
+      "member": "anyio/_core/_fileio.py",
+      "source": "Python",
+      "what": "backport of Python's pathlib behaviour"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "anyio",
+   "plannedMirrorObject": "sha256/c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+   "purl": "pkg:pypi/anyio@4.16.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "idna",
+     "pinned": "3.22",
+     "requirement": "idna>=2.8"
+    },
+    {
+     "met": true,
+     "package": "typing-extensions",
+     "pinned": "4.16.0",
+     "requirement": "typing_extensions>=4.16.0; python_version < \"3.15\""
+    }
+   ],
+   "sha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+   "size": 134521,
+   "sourceUrl": "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl",
+   "uploadTime": "2026-11-01T11:20:05.590351Z",
+   "version": "4.16.0"
+  },
+  {
+   "fileName": "blis-1.3.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T4) from the wheel's own texts; METADATA says BSD",
+    "derived": true,
+    "expression": "BSD-3-Clause",
+    "files": [
+     {
+      "member": "blis-1.3.4.dist-info/licenses/LICENSE",
+      "sha256": "730031e418c53828d32b3746e2ac618ada7d8e7a4d568909c0f989b53fa84378",
+      "size": 2033
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "blis",
+   "plannedMirrorObject": "sha256/56438ff1007744c954e1badc6534752068cfc6dfca1ff65989ae06359a98b7b3",
+   "purl": "pkg:pypi/blis@1.3.4",
+   "requires": [
+    {
+     "met": true,
+     "package": "numpy",
+     "pinned": "2.4.6",
+     "requirement": "numpy<3.0.0,>=1.21.2"
+    }
+   ],
+   "sha256": "56438ff1007744c954e1badc6534752068cfc6dfca1ff65989ae06359a98b7b3",
+   "size": 14301329,
+   "sourceUrl": "https://files.pythonhosted.org/packages/12/0f/a94922d7bb42518e9b0b91a6ae1d4e57bfe32c3cb9aed6ce243fd596fbac/blis-1.3.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-10-25T20:32:04.025822Z",
+   "version": "1.3.4"
+  },
+  {
+   "fileName": "catalogue-2.0.10-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T5) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND Apache-2.0",
+    "files": [
+     {
+      "member": "catalogue-2.0.10.dist-info/LICENSE",
+      "sha256": "f7f74ea82f9a10d7ce2ba05dd7e460c8c2bb42a6cc7d9ae71ab35661b5f71c9b",
+      "size": 1073
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "catalogue",
+   "plannedMirrorObject": "sha256/58c2de0020aa90f4a2da7dfad161bf7b3b054c86a5f09fcedc0b2b740c109a9f",
+   "purl": "pkg:pypi/catalogue@2.0.10",
+   "requires": [],
+   "sha256": "58c2de0020aa90f4a2da7dfad161bf7b3b054c86a5f09fcedc0b2b740c109a9f",
+   "size": 17325,
+   "sourceUrl": "https://files.pythonhosted.org/packages/9e/96/d32b941a501ab566a16358d68b6eb4e4acc373fab3c3c4d7d9e649f7b4bb/catalogue-2.0.10-py3-none-any.whl",
+   "uploadTime": "2023-09-25T06:29:23.337576Z",
+   "version": "2.0.10"
+  },
+  {
+   "fileName": "certifi-2026.11.20-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (S1) from the wheel's own texts; METADATA says MPL-2.0",
+    "derived": true,
+    "expression": "MPL-2.0",
+    "files": [
+     {
+      "member": "certifi-2026.11.20.dist-info/licenses/LICENSE",
+      "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+      "size": 989
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "certifi",
+   "plannedMirrorObject": "sha256/7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+   "purl": "pkg:pypi/certifi@2026.11.20",
+   "requires": [],
+   "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+   "size": 127913,
+   "sourceUrl": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+   "uploadTime": "2026-11-20T23:37:48.117638Z",
+   "version": "2026.11.20"
+  },
+  {
+   "fileName": "charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T6) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0",
+    "files": [
+     {
+      "member": "charset_normalizer-3.5.3.dist-info/licenses/LICENSE",
+      "sha256": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887",
+      "size": 1071
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "charset-normalizer",
+   "plannedMirrorObject": "sha256/e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6",
+   "purl": "pkg:pypi/charset-normalizer@3.5.3",
+   "requires": [],
+   "sha256": "e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6",
+   "size": 257134,
+   "sourceUrl": "https://files.pythonhosted.org/packages/67/92/6db11254f4009dd980e17473a0ee4a4b54945df4d8346af4bef8999ab85a/charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+   "uploadTime": "2026-11-23T02:43:57.512884Z",
+   "version": "3.5.3"
+  },
+  {
+   "fileName": "click-8.5.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T7)",
+    "derived": false,
+    "expression": "BSD-3-Clause",
+    "files": [
+     {
+      "member": "click-8.5.1.dist-info/licenses/LICENSE.txt",
+      "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+      "size": 1475
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "66-162",
+      "member": "click/_textwrap.py",
+      "source": "Python",
+      "what": "wrapper method after the reference implementation in Python's textwrap"
+     },
+     {
+      "class": "CODE",
+      "lines": "550-602",
+      "member": "click/utils.py",
+      "source": "Werkzeug",
+      "what": "program name detection based on the Werkzeug reloader"
+     }
+    ],
+    "openCount": {
+     "CODE": 2,
+     "TRACE": 0
+    }
+   },
+   "package": "click",
+   "plannedMirrorObject": "sha256/8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+   "purl": "pkg:pypi/click@8.5.1",
+   "requires": [],
+   "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+   "size": 126163,
+   "sourceUrl": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl",
+   "uploadTime": "2026-11-06T17:36:59.287013Z",
+   "version": "8.5.1"
+  },
+  {
+   "fileName": "cloudpathlib-0.26.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T8) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says License :: OSI Approved :: MIT License",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0",
+    "files": [
+     {
+      "member": "cloudpathlib-0.26.0.dist-info/licenses/LICENSE",
+      "sha256": "7ab01fa6c3fb599011ca55017e9f09f9e67b868fb421736a665992db7712c135",
+      "size": 1072
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "6-31",
+      "member": "cloudpathlib/url_utils.py",
+      "source": "OpenTimelineIO",
+      "what": "adapted from OpenTimelineIO"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "cloudpathlib",
+   "plannedMirrorObject": "sha256/abcd7f54bcbb2fbb79c0e96b79241f08866760aee6276586882b3558672d571b",
+   "purl": "pkg:pypi/cloudpathlib@0.26.0",
+   "requires": [],
+   "sha256": "abcd7f54bcbb2fbb79c0e96b79241f08866760aee6276586882b3558672d571b",
+   "size": 66408,
+   "sourceUrl": "https://files.pythonhosted.org/packages/97/aa/c333f1be2afab2d033d51a66cb105f4bfc885b0c546e1168fb889a416b9d/cloudpathlib-0.26.0-py3-none-any.whl",
+   "uploadTime": "2026-10-02T01:07:18.817151Z",
+   "version": "0.26.0"
+  },
+  {
+   "fileName": "confection-1.3.4-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T9) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0",
+    "files": [
+     {
+      "member": "confection-1.3.4.dist-info/licenses/LICENSE",
+      "sha256": "f7f74ea82f9a10d7ce2ba05dd7e460c8c2bb42a6cc7d9ae71ab35661b5f71c9b",
+      "size": 1073
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "confection",
+   "plannedMirrorObject": "sha256/6c2e1ae87de7d989a79bdb62977eb9c43c28fb3371f3462492667eb0520e6796",
+   "purl": "pkg:pypi/confection@1.3.4",
+   "requires": [],
+   "sha256": "6c2e1ae87de7d989a79bdb62977eb9c43c28fb3371f3462492667eb0520e6796",
+   "size": 35961,
+   "sourceUrl": "https://files.pythonhosted.org/packages/1d/65/411a5a4a83c98c907c5a76906fad35c6841e7ca9370165a625696ffdc71a/confection-1.3.4-py3-none-any.whl",
+   "uploadTime": "2026-10-26T14:26:35.243681Z",
+   "version": "1.3.4"
+  },
+  {
+   "fileName": "cymem-2.0.16-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T10) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "cymem-2.0.16.dist-info/licenses/LICENSE",
+      "sha256": "2cfcc6b46277cb271b890785eb70b80ffeebb84f64e845224089f4fcf90baf46",
+      "size": 1111
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "cymem",
+   "plannedMirrorObject": "sha256/1213ff078e81b67972708097c55a2a7849ce4d046fe253671fe56d193c90eb8a",
+   "purl": "pkg:pypi/cymem@2.0.16",
+   "requires": [],
+   "sha256": "1213ff078e81b67972708097c55a2a7849ce4d046fe253671fe56d193c90eb8a",
+   "size": 274525,
+   "sourceUrl": "https://files.pythonhosted.org/packages/7d/d3/b8c71770b21d8e9c356a94cebae0b09872333b10c27adab394f4f9a4a7c4/cymem-2.0.16-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "uploadTime": "2026-10-24T17:49:42.228413Z",
+   "version": "2.0.16"
+  },
+  {
+   "fileName": "filelock-4.6.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T11)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "filelock-4.6.1.dist-info/licenses/LICENSE",
+      "sha256": "608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48",
+      "size": 1088
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "filelock",
+   "plannedMirrorObject": "sha256/0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091",
+   "purl": "pkg:pypi/filelock@4.6.1",
+   "requires": [],
+   "sha256": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091",
+   "size": 250431,
+   "sourceUrl": "https://files.pythonhosted.org/packages/27/2d/cbdad25dc8ade52160e1fae87031eec54e819efe1e8d2ea59e7c48428c22/filelock-4.6.1-py3-none-any.whl",
+   "uploadTime": "2026-12-15T00:35:51.727164Z",
+   "version": "4.6.1"
+  },
+  {
+   "fileName": "h11-0.16.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T12) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "h11-0.16.0.dist-info/licenses/LICENSE.txt",
+      "sha256": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361",
+      "size": 1124
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "5-30",
+      "member": "h11/_abnf.py",
+      "source": "see what",
+      "what": "grammar lines of RFC 7230 quoted in comments"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 1
+    }
+   },
+   "package": "h11",
+   "plannedMirrorObject": "sha256/63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+   "purl": "pkg:pypi/h11@0.16.0",
+   "requires": [],
+   "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+   "size": 37515,
+   "sourceUrl": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl",
+   "uploadTime": "2025-04-24T03:35:24.344199Z",
+   "version": "0.16.0"
+  },
+  {
+   "fileName": "httpcore2-2.18.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T13) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says BSD-3-Clause",
+    "derived": true,
+    "expression": "BSD-3-Clause AND MIT",
+    "files": [
+     {
+      "member": "httpcore2-2.18.1.dist-info/licenses/LICENSE.md",
+      "sha256": "c4df125c807b0613501e943a5c92496dd11d2c16604ce396097a8dde396304d9",
+      "size": 1599
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "192-194",
+      "member": "httpcore2/_async/http2.py",
+      "source": "h2",
+      "what": "two default values from h2"
+     },
+     {
+      "class": "CODE",
+      "lines": "192-194",
+      "member": "httpcore2/_sync/http2.py",
+      "source": "h2",
+      "what": "two default values from h2 (generated twin)"
+     },
+     {
+      "class": "CODE",
+      "lines": "20-47",
+      "member": "httpcore2/_utils.py",
+      "source": "trio",
+      "what": "function body taken from trio"
+     }
+    ],
+    "openCount": {
+     "CODE": 3,
+     "TRACE": 0
+    }
+   },
+   "package": "httpcore2",
+   "plannedMirrorObject": "sha256/7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252",
+   "purl": "pkg:pypi/httpcore2@2.18.1",
+   "requires": [
+    {
+     "met": true,
+     "package": "h11",
+     "pinned": "0.16.0",
+     "requirement": "h11>=0.16"
+    },
+    {
+     "met": true,
+     "package": "truststore",
+     "pinned": "0.10.5",
+     "requirement": "truststore>=0.10"
+    }
+   ],
+   "sha256": "7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252",
+   "size": 87299,
+   "sourceUrl": "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl",
+   "uploadTime": "2026-12-07T12:51:52.188690Z",
+   "version": "2.18.1"
+  },
+  {
+   "fileName": "httpx2-2.18.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A10) from the wheel's own texts; METADATA says BSD-3-Clause",
+    "derived": true,
+    "expression": "BSD-3-Clause AND MIT",
+    "files": [
+     {
+      "member": "httpx2-2.18.1.dist-info/licenses/LICENSE.md",
+      "sha256": "7e7d6dbaf7fe160d39fd6e84fd02c33cab96bcbea34d36998d545bceb4a19c30",
+      "size": 1589
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "httpx2",
+   "plannedMirrorObject": "sha256/72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372",
+   "purl": "pkg:pypi/httpx2@2.18.1",
+   "requires": [
+    {
+     "met": true,
+     "package": "anyio",
+     "pinned": "4.16.0",
+     "requirement": "anyio>=4.10; sys_platform != 'emscripten'"
+    },
+    {
+     "met": true,
+     "package": "httpcore2",
+     "pinned": "2.18.1",
+     "requirement": "httpcore2==2.18.1; sys_platform != 'emscripten'"
+    },
+    {
+     "met": true,
+     "package": "idna",
+     "pinned": "3.22",
+     "requirement": "idna>=3.18"
+    },
+    {
+     "met": true,
+     "package": "truststore",
+     "pinned": "0.10.5",
+     "requirement": "truststore>=0.10; sys_platform != 'emscripten'"
+    },
+    {
+     "met": true,
+     "package": "typing-extensions",
+     "pinned": "4.16.0",
+     "requirement": "typing-extensions>=4.5.0; python_version < '3.13'"
+    }
+   ],
+   "sha256": "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372",
+   "size": 99428,
+   "sourceUrl": "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl",
+   "uploadTime": "2026-12-07T12:51:53.786035Z",
+   "version": "2.18.1"
+  },
+  {
+   "fileName": "idna-3.22-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T14)",
+    "derived": false,
+    "expression": "BSD-3-Clause",
+    "files": [
+     {
+      "member": "idna-3.22.dist-info/licenses/LICENSE.md",
+      "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+      "size": 1541
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "1-1933",
+      "member": "idna/idnadata.py",
+      "source": "see what",
+      "what": "tables generated from Unicode data"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-17117",
+      "member": "idna/uts46data.py",
+      "source": "see what",
+      "what": "table generated from Unicode data"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 2
+    }
+   },
+   "package": "idna",
+   "plannedMirrorObject": "sha256/31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+   "purl": "pkg:pypi/idna@3.22",
+   "requires": [],
+   "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+   "size": 70668,
+   "sourceUrl": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+   "uploadTime": "2026-12-10T23:00:31.536272Z",
+   "version": "3.22"
+  },
+  {
+   "fileName": "jinja2-3.1.6-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T15) from the wheel's own texts; METADATA says License :: OSI Approved :: BSD License",
+    "derived": true,
+    "expression": "BSD-3-Clause",
+    "files": [
+     {
+      "member": "jinja2-3.1.6.dist-info/licenses/LICENSE.txt",
+      "sha256": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
+      "size": 1475
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "3-6",
+      "member": "jinja2/_identifier.py",
+      "source": "see what",
+      "what": "pattern generated from Unicode properties"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 1
+    }
+   },
+   "package": "jinja2",
+   "plannedMirrorObject": "sha256/85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+   "purl": "pkg:pypi/jinja2@3.1.6",
+   "requires": [
+    {
+     "met": true,
+     "package": "markupsafe",
+     "pinned": "3.0.4",
+     "requirement": "MarkupSafe>=2.0"
+    }
+   ],
+   "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+   "size": 134899,
+   "sourceUrl": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+   "uploadTime": "2025-03-05T20:05:00.369721Z",
+   "version": "3.1.6"
+  },
+  {
+   "fileName": "markdown_it_py-4.4.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T16) from the wheel's own texts; METADATA says License :: OSI Approved :: MIT License",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "markdown_it_py-4.4.0.dist-info/licenses/LICENSE",
+      "sha256": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
+      "size": 1078
+     },
+     {
+      "member": "markdown_it_py-4.4.0.dist-info/licenses/LICENSE.markdown-it",
+      "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+      "size": 1073
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "markdown-it-py",
+   "plannedMirrorObject": "sha256/54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad",
+   "purl": "pkg:pypi/markdown-it-py@4.4.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "mdurl",
+     "pinned": "0.1.2",
+     "requirement": "mdurl~=0.1"
+    }
+   ],
+   "sha256": "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad",
+   "size": 100181,
+   "sourceUrl": "https://files.pythonhosted.org/packages/18/9e/fe8e0e95757f448e97099819bdfcd0efeea28b85abb4944c13fa9165fe16/markdown_it_py-4.4.0-py3-none-any.whl",
+   "uploadTime": "2026-12-16T14:30:17.970676Z",
+   "version": "4.4.0"
+  },
+  {
+   "fileName": "markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T17)",
+    "derived": false,
+    "expression": "BSD-3-Clause",
+    "files": [
+     {
+      "member": "markupsafe-3.0.4.dist-info/licenses/LICENSE.txt",
+      "sha256": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
+      "size": 1475
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "markupsafe",
+   "plannedMirrorObject": "sha256/8e124f974786f831d6043728e38296969d3579db8896fe004682f5758e613581",
+   "purl": "pkg:pypi/markupsafe@3.0.4",
+   "requires": [],
+   "sha256": "8e124f974786f831d6043728e38296969d3579db8896fe004682f5758e613581",
+   "size": 22985,
+   "sourceUrl": "https://files.pythonhosted.org/packages/4f/a7/aeedb5140afa41fc74c225e9184ab96723a6e873b6ee1c9fede7283456d8/markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-10-02T23:04:57.521810Z",
+   "version": "3.0.4"
+  },
+  {
+   "fileName": "mdurl-0.1.2-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T18) from the wheel's own texts; METADATA says License :: OSI Approved :: MIT License",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "mdurl-0.1.2.dist-info/LICENSE",
+      "sha256": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955",
+      "size": 2338
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "mdurl",
+   "plannedMirrorObject": "sha256/84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+   "purl": "pkg:pypi/mdurl@0.1.2",
+   "requires": [],
+   "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+   "size": 9979,
+   "sourceUrl": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+   "uploadTime": "2022-08-14T12:40:09.779676Z",
+   "version": "0.1.2"
+  },
+  {
+   "fileName": "murmurhash-1.0.16-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T19) from the wheel's own texts; METADATA says MIT; its MurmurHash files are dedicated to the public domain, no notice duty (F15)",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "murmurhash-1.0.16.dist-info/licenses/LICENSE",
+      "sha256": "5bab8e8668ce75cd96261a964357a57c7882eee6120858e2938b3fb380b85b4c",
+      "size": 1128
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "murmurhash",
+   "plannedMirrorObject": "sha256/e043f2f67dde4d357459bedccf6222d61d50198adb4abf7a381cb086e91888b5",
+   "purl": "pkg:pypi/murmurhash@1.0.16",
+   "requires": [],
+   "sha256": "e043f2f67dde4d357459bedccf6222d61d50198adb4abf7a381cb086e91888b5",
+   "size": 132928,
+   "sourceUrl": "https://files.pythonhosted.org/packages/ec/fc/9b6b6247d2746ee3bd336598908fe357b6499fb7a11789c7ab1f1573edd9/murmurhash-1.0.16-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl",
+   "uploadTime": "2026-10-24T19:58:25.963121Z",
+   "version": "1.0.16"
+  },
+  {
+   "fileName": "numpy-2.4.6-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A1) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "derived": true,
+    "expression": "BSD-3-Clause AND BSD-2-Clause AND BSD-3-Clause-Open-MPI AND 0BSD AND MIT AND Zlib AND CC0-1.0 AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LGPL-2.1-or-later AND PSF-2.0",
+    "files": [
+     {
+      "member": "numpy/_core/include/numpy/random/LICENSE.txt",
+      "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+      "size": 1018
+     },
+     {
+      "member": "numpy/ma/LICENSE",
+      "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+      "size": 1593
+     },
+     {
+      "member": "numpy/random/LICENSE.md",
+      "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+      "size": 3511
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/LICENSE.txt",
+      "sha256": "4860083caa0de2ac3292ca98bd074bd8f45d8b32624e37b1e70a240bff61e488",
+      "size": 46794
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+      "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+      "size": 1018
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+      "sha256": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98",
+      "size": 690
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/src/highway/LICENSE",
+      "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+      "size": 20785
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+      "sha256": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c",
+      "size": 1414
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+      "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+      "size": 1514
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE",
+      "sha256": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+      "size": 1543
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+      "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+      "size": 1498
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
+      "sha256": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55",
+      "size": 2266
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/ma/LICENSE",
+      "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+      "size": 1593
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/LICENSE.md",
+      "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+      "size": 3511
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+      "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+      "size": 2745
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+      "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+      "size": 2926
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+      "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+      "size": 1154
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+      "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+      "size": 1509
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+      "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+      "size": 1226
+     },
+     {
+      "member": "numpy-2.4.6.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+      "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9",
+      "size": 332
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-666",
+      "member": "numpy/_core/__init__.pyi",
+      "source": "numtype",
+      "what": "typing stubs kept in sync with the numtype project"
+     },
+     {
+      "class": "CODE",
+      "lines": "140-145",
+      "member": "numpy/_core/_internal.py",
+      "source": "numarray",
+      "what": "pattern that was in numarray"
+     },
+     {
+      "class": "CODE",
+      "lines": "1146-1233",
+      "member": "numpy/_core/einsumfunc.py",
+      "source": "einsum_bmm",
+      "what": "function from the einsum_bmm project"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-4233",
+      "member": "numpy/_core/fromnumeric.py",
+      "source": "Numeric",
+      "what": "functions borrowed from Numeric"
+     },
+     {
+      "class": "CODE",
+      "lines": "367-370",
+      "member": "numpy/_core/include/numpy/random/libdivide.h",
+      "source": "book: Hacker's Delight",
+      "what": "code of the book Hacker's Delight; says its licence permits inclusion, names none (line 471 too)"
+     },
+     {
+      "class": "CODE",
+      "lines": "31-42",
+      "member": "numpy/_core/tests/test_umath_accuracy.py",
+      "source": "page: question-and-answer site",
+      "what": "function taken from a question-and-answer site"
+     },
+     {
+      "class": "CODE",
+      "lines": "92-165",
+      "member": "numpy/ctypeslib/_ctypeslib.py",
+      "source": "not named",
+      "what": "function adapted from a named person's code"
+     },
+     {
+      "class": "CODE",
+      "lines": "4-4",
+      "member": "numpy/f2py/tests/src/parameter/constant_non_compound.f90",
+      "source": "pymc",
+      "what": "adapted from pymc"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-167",
+      "member": "numpy/fft/tests/test_helper.py",
+      "source": "SciPy",
+      "what": "tests copied from fftpack.helper (SciPy)"
+     },
+     {
+      "class": "CODE",
+      "lines": "3444-3477",
+      "member": "numpy/lib/_function_base_impl.py",
+      "source": "cephes",
+      "what": "tables and code from cephes"
+     },
+     {
+      "class": "CODE",
+      "lines": "559-647",
+      "member": "numpy/lib/_twodim_base_impl.py",
+      "source": "matplotlib",
+      "what": "borrowed from matplotlib, release not named"
+     },
+     {
+      "class": "CODE",
+      "lines": "367-418",
+      "member": "numpy/lib/_utils_impl.py",
+      "source": "numarray",
+      "what": "copied from numarray"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-21",
+      "member": "numpy/ma/core.py",
+      "source": "numarray",
+      "what": "first written for numarray; Regents of the University of California, \"unlimited redistribution\""
+     },
+     {
+      "class": "CODE",
+      "lines": "130-157",
+      "member": "numpy/testing/_private/utils.py",
+      "source": "Enthought debug",
+      "what": "taken from an Enthought file"
+     },
+     {
+      "class": "CODE",
+      "lines": "159-164",
+      "member": "numpy/testing/_private/utils.py",
+      "source": "win32all",
+      "what": "from win32pdhutil of the win32all package"
+     },
+     {
+      "class": "CODE",
+      "lines": "117-118",
+      "member": "numpy/testing/_private/utils.pyi",
+      "source": "typeshed",
+      "what": "typing stubs copied from typeshed"
+     },
+     {
+      "class": "CODE",
+      "lines": "190-195",
+      "member": "numpy/typing/tests/data/pass/ndarray_misc.py",
+      "source": "SciPy",
+      "what": "test lines from SciPy"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1250-1250",
+      "member": "numpy/_core/include/numpy/random/libdivide.h",
+      "source": "see what",
+      "what": "function under a link to a question-and-answer site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "whole file, binary",
+      "member": "numpy/_core/tests/data/recarray_from_file.fits",
+      "source": "see what",
+      "what": "binary test data of unknown source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "2176-2204",
+      "member": "numpy/linalg/tests/test_linalg.py",
+      "source": "see what",
+      "what": "test taken from a text book"
+     },
+     {
+      "class": "TRACE",
+      "lines": "9-22",
+      "member": "numpy/random/tests/test_seed_sequence.py",
+      "source": "see what",
+      "what": "values of a C++ reference behind a link"
+     }
+    ],
+    "openCount": {
+     "CODE": 17,
+     "TRACE": 4
+    }
+   },
+   "package": "numpy",
+   "plannedMirrorObject": "sha256/90f9849678c75fe7afa2d348ac842c168b0a4d3d61919687216dfc547976d853",
+   "purl": "pkg:pypi/numpy@2.4.6",
+   "requires": [],
+   "sha256": "90f9849678c75fe7afa2d348ac842c168b0a4d3d61919687216dfc547976d853",
+   "size": 16645538,
+   "sourceUrl": "https://files.pythonhosted.org/packages/99/60/14115e6364fa676c5397c2ad3004e527e9aa487abf5d0706ec81bbd08529/numpy-2.4.6-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-05-18T23:34:09.265355Z",
+   "version": "2.4.6"
+  },
+  {
+   "fileName": "packaging-26.4-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T20) from the wheel's own texts; METADATA says Apache-2.0 OR BSD-2-Clause",
+    "derived": true,
+    "expression": "(Apache-2.0 OR BSD-2-Clause) AND MIT",
+    "files": [
+     {
+      "member": "packaging-26.4.dist-info/licenses/LICENSE",
+      "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+      "size": 197
+     },
+     {
+      "member": "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "size": 10174
+     },
+     {
+      "member": "packaging-26.4.dist-info/licenses/LICENSE.BSD",
+      "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+      "size": 1344
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "1-280",
+      "member": "packaging/_manylinux.py",
+      "source": "see what",
+      "what": "a link to Python's platform.py stands above one function"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-798",
+      "member": "packaging/licenses/_spdx.py",
+      "source": "see what",
+      "what": "SPDX licence list data"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 2
+    }
+   },
+   "package": "packaging",
+   "plannedMirrorObject": "sha256/81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+   "purl": "pkg:pypi/packaging@26.4",
+   "requires": [],
+   "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+   "size": 140049,
+   "sourceUrl": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+   "uploadTime": "2026-11-23T21:44:09.531657Z",
+   "version": "26.4"
+  },
+  {
+   "fileName": "phonenumbers-9.0.45-py2.py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T21)",
+    "derived": false,
+    "expression": "Apache-2.0",
+    "files": [
+     {
+      "member": "phonenumbers-9.0.45.dist-info/licenses/LICENSE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+      "size": 10173
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "169-398",
+      "member": "phonenumbers/unicode_util.py",
+      "source": "see what",
+      "what": "block table taken from Unicode's Blocks.txt"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 1
+    }
+   },
+   "package": "phonenumbers",
+   "plannedMirrorObject": "sha256/2bfce602d4256317daedaf54749d09c37dca6013f2d35b6c640b763206f93b80",
+   "purl": "pkg:pypi/phonenumbers@9.0.45",
+   "requires": [],
+   "sha256": "2bfce602d4256317daedaf54749d09c37dca6013f2d35b6c640b763206f93b80",
+   "size": 2596396,
+   "sourceUrl": "https://files.pythonhosted.org/packages/92/f4/a5e4b654e532aeeb559f75d1a48b42c13e7aba211895b60751f30176bcdb/phonenumbers-9.0.45-py2.py3-none-any.whl",
+   "uploadTime": "2026-12-04T11:24:12.584729Z",
+   "version": "9.0.45"
+  },
+  {
+   "fileName": "preshed-3.0.13-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T22) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "preshed-3.0.13.dist-info/licenses/LICENSE",
+      "sha256": "8dcabc9e85836e00771fb43ba17671855de7533772d8449dad0720a6efefe2df",
+      "size": 1106
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "preshed",
+   "plannedMirrorObject": "sha256/8b8de3f58043070a354477995acdd98626ce43e4193c708ebd0f694e467f5155",
+   "purl": "pkg:pypi/preshed@3.0.13",
+   "requires": [
+    {
+     "met": true,
+     "package": "cymem",
+     "pinned": "2.0.16",
+     "requirement": "cymem<2.1.0,>=2.0.2"
+    },
+    {
+     "met": true,
+     "package": "murmurhash",
+     "pinned": "1.0.16",
+     "requirement": "murmurhash<1.1.0,>=0.28.0"
+    }
+   ],
+   "sha256": "8b8de3f58043070a354477995acdd98626ce43e4193c708ebd0f694e467f5155",
+   "size": 868988,
+   "sourceUrl": "https://files.pythonhosted.org/packages/51/94/8c9bc48a6ea4903f53a1a0031ce8e35687526949f25821762ef21493c007/preshed-3.0.13-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "uploadTime": "2026-03-23T08:56:39.324009Z",
+   "version": "3.0.13"
+  },
+  {
+   "fileName": "pydantic-2.14.4-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T23) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0 AND BSD-3-Clause",
+    "files": [
+     {
+      "member": "pydantic-2.14.4.dist-info/licenses/LICENSE",
+      "sha256": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3",
+      "size": 1129
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "852-860",
+      "member": "pydantic/mypy.py",
+      "source": "mypy",
+      "what": "comment and logic from the mypy dataclasses plugin"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "pydantic",
+   "plannedMirrorObject": "sha256/653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+   "purl": "pkg:pypi/pydantic@2.14.4",
+   "requires": [
+    {
+     "met": true,
+     "package": "annotated-types",
+     "pinned": "0.8.0",
+     "requirement": "annotated-types>=0.6.0"
+    },
+    {
+     "met": true,
+     "package": "pydantic-core",
+     "pinned": "2.50.5",
+     "requirement": "pydantic-core==2.50.5"
+    },
+    {
+     "met": true,
+     "package": "typing-extensions",
+     "pinned": "4.16.0",
+     "requirement": "typing-extensions>=4.16.0"
+    },
+    {
+     "met": true,
+     "package": "typing-inspection",
+     "pinned": "0.4.5",
+     "requirement": "typing-inspection>=0.4.4"
+    }
+   ],
+   "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+   "size": 494865,
+   "sourceUrl": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl",
+   "uploadTime": "2026-11-19T12:57:37.688752Z",
+   "version": "2.14.4"
+  },
+  {
+   "fileName": "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A11) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND Unicode-3.0 AND Unicode-DFS-2016 AND Zlib",
+    "files": [
+     {
+      "member": "pydantic_core-2.50.5.dist-info/licenses/LICENSE",
+      "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a",
+      "size": 1080
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "pydantic-core",
+   "plannedMirrorObject": "sha256/470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+   "purl": "pkg:pypi/pydantic-core@2.50.5",
+   "requires": [
+    {
+     "met": true,
+     "package": "typing-extensions",
+     "pinned": "4.16.0",
+     "requirement": "typing-extensions>=4.16.0"
+    }
+   ],
+   "sha256": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+   "size": 2264846,
+   "sourceUrl": "https://files.pythonhosted.org/packages/be/5b/897bf2e3cc5f65dc01507d90323c13cab659c0432cc3c70b353e5be40f2f/pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "uploadTime": "2026-11-19T12:54:13.244929Z",
+   "version": "2.50.5"
+  },
+  {
+   "fileName": "pygments-2.21.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A8) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says BSD-2-Clause",
+    "derived": true,
+    "expression": "BSD-2-Clause AND Apache-2.0 AND MIT",
+    "files": [
+     {
+      "member": "pygments-2.21.0.dist-info/licenses/AUTHORS",
+      "sha256": "71a83872ad82f57be692cf827e048e2cd51d45169cfa1ea3f28706d97a872c0f",
+      "size": 11048
+     },
+     {
+      "member": "pygments-2.21.0.dist-info/licenses/LICENSE",
+      "sha256": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
+      "size": 1331
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-338",
+      "member": "pygments/formatters/terminal256.py",
+      "source": "xterm256-conv",
+      "what": "adapted from the xterm256-conv tool"
+     },
+     {
+      "class": "CODE",
+      "lines": "5-80",
+      "member": "pygments/lexers/codeql.py",
+      "source": "vscode-codeql",
+      "what": "grammar from the CodeQL editor extension"
+     },
+     {
+      "class": "CODE",
+      "lines": "30-33",
+      "member": "pygments/lexers/lean.py",
+      "source": "vscode-lean",
+      "what": "pattern from vscode-lean"
+     },
+     {
+      "class": "CODE",
+      "lines": "114-115",
+      "member": "pygments/lexers/minecraft.py",
+      "source": "mcfunction highlighter",
+      "what": "one pattern borrowed from another highlighter"
+     },
+     {
+      "class": "CODE",
+      "lines": "17-130",
+      "member": "pygments/lexers/mips.py",
+      "source": "emacs-mips-mode",
+      "what": "based on an Emacs major mode"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-171",
+      "member": "pygments/lexers/savi.py",
+      "source": "Savi",
+      "what": "the file of record is in the Savi repository"
+     },
+     {
+      "class": "CODE",
+      "lines": "21-170",
+      "member": "pygments/lexers/stata.py",
+      "source": "highlight.js; vim-stata; synlightlist",
+      "what": "syntax based on three other highlighters"
+     },
+     {
+      "class": "CODE",
+      "lines": "528-579",
+      "member": "pygments/lexers/templates.py",
+      "source": "Myghty",
+      "what": "taken from the Myghty lexer (line 714: two lexers by another author)"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-43",
+      "member": "pygments/modeline.py",
+      "source": "pymodeline",
+      "what": "based on pymodeline"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-90",
+      "member": "pygments/styles/dracula.py",
+      "source": "Dracula",
+      "what": "the Dracula theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-76",
+      "member": "pygments/styles/friendly.py",
+      "source": "pyte (vim theme)",
+      "what": "based on a vim theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-113",
+      "member": "pygments/styles/gh_dark.py",
+      "source": "primer/primitives",
+      "what": "colours from primer/primitives"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-118",
+      "member": "pygments/styles/gruvbox.py",
+      "source": "gruvbox",
+      "what": "version of the gruvbox theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-110",
+      "member": "pygments/styles/lightbulb.py",
+      "source": "Lightbulb",
+      "what": "the Lightbulb theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-79",
+      "member": "pygments/styles/manni.py",
+      "source": "Pygments PHP port",
+      "what": "port of a style of a PHP port"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-124",
+      "member": "pygments/styles/material.py",
+      "source": "vsc-material-theme",
+      "what": "mimics the Material theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-112",
+      "member": "pygments/styles/monokai.py",
+      "source": "page: Monokai",
+      "what": "mimics the Monokai colours"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-143",
+      "member": "pygments/styles/night_owl.py",
+      "source": "Night Owl",
+      "what": "the Night Owl theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-156",
+      "member": "pygments/styles/nord.py",
+      "source": "nord",
+      "what": "version of the nord theme"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-66",
+      "member": "pygments/styles/trac.py",
+      "source": "trac",
+      "what": "port of trac's style"
+     },
+     {
+      "class": "TRACE",
+      "lines": "11-5184",
+      "member": "pygments/lexers/_lilypond_builtins.py",
+      "source": "see what",
+      "what": "word list generated by LilyPond"
+     },
+     {
+      "class": "TRACE",
+      "lines": "16-1914",
+      "member": "pygments/lexers/macaulay2.py",
+      "source": "see what",
+      "what": "word list generated by the Macaulay2 build"
+     },
+     {
+      "class": "TRACE",
+      "lines": "18-918",
+      "member": "pygments/lexers/_googlesql_builtins.py",
+      "source": "see what",
+      "what": "word lists generated from GoogleSQL's source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "11-411",
+      "member": "pygments/lexers/_julia_builtins.py",
+      "source": "see what",
+      "what": "operator lists from Julia source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "114-1280",
+      "member": "pygments/lexers/_mysql_builtins.py",
+      "source": "see what",
+      "what": "word lists generated from MySQL's source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-3852",
+      "member": "pygments/lexers/_vim_builtins.py",
+      "source": "see what",
+      "what": "word list generated from vim source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "23-28",
+      "member": "pygments/lexers/css.py",
+      "source": "see what",
+      "what": "prefix list from a W3C page"
+     },
+     {
+      "class": "TRACE",
+      "lines": "19-135",
+      "member": "pygments/lexers/dax.py",
+      "source": "see what",
+      "what": "lexer referenced from a syntax brush project"
+     },
+     {
+      "class": "TRACE",
+      "lines": "50-52",
+      "member": "pygments/lexers/graph.py",
+      "source": "see what",
+      "what": "keyword lists after the Neo4j reference card"
+     },
+     {
+      "class": "TRACE",
+      "lines": "322-396",
+      "member": "pygments/lexers/graphics.py",
+      "source": "see what",
+      "what": "word list from a PostScript manual"
+     },
+     {
+      "class": "TRACE",
+      "lines": "33-39",
+      "member": "pygments/lexers/haxe.py",
+      "source": "see what",
+      "what": "word list from the Haxe compiler's source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "24-25",
+      "member": "pygments/lexers/julia.py",
+      "source": "see what",
+      "what": "operator suffixes from Julia source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "17-93~",
+      "member": "pygments/lexers/kusto.py",
+      "source": "see what",
+      "what": "keywords from Kusto source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "2547-2747",
+      "member": "pygments/lexers/lisp.py",
+      "source": "see what",
+      "what": "word lists from the Extempore Emacs mode"
+     },
+     {
+      "class": "TRACE",
+      "lines": "2864-2954",
+      "member": "pygments/lexers/matlab.py",
+      "source": "see what",
+      "what": "word lists from Octave's source"
+     },
+     {
+      "class": "TRACE",
+      "lines": "82-136",
+      "member": "pygments/lexers/meson.py",
+      "source": "see what",
+      "what": "list extracted from the Meson manual"
+     },
+     {
+      "class": "TRACE",
+      "lines": "427-493",
+      "member": "pygments/lexers/perl.py",
+      "source": "see what",
+      "what": "bracket list from STD.pm6"
+     },
+     {
+      "class": "TRACE",
+      "lines": "38-363",
+      "member": "pygments/lexers/phix.py",
+      "source": "see what",
+      "what": "word lists generated by the Phix tools"
+     },
+     {
+      "class": "TRACE",
+      "lines": "214-275~",
+      "member": "pygments/lexers/php.py",
+      "source": "see what",
+      "what": "word lists from the PHP manual"
+     },
+     {
+      "class": "TRACE",
+      "lines": "66-222",
+      "member": "pygments/lexers/rust.py",
+      "source": "see what",
+      "what": "names from Rust's prelude"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-153",
+      "member": "pygments/unistring.py",
+      "source": "see what",
+      "what": "tables generated from Unicode data 11.0.0"
+     }
+    ],
+    "openCount": {
+     "CODE": 20,
+     "TRACE": 21
+    }
+   },
+   "package": "pygments",
+   "plannedMirrorObject": "sha256/2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+   "purl": "pkg:pypi/pygments@2.21.0",
+   "requires": [],
+   "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+   "size": 1250147,
+   "sourceUrl": "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl",
+   "uploadTime": "2026-08-17T08:02:44.912148Z",
+   "version": "2.21.0"
+  },
+  {
+   "fileName": "pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T25) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "pyyaml-6.0.5.dist-info/licenses/LICENSE",
+      "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+      "size": 1101
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "whole file, binary",
+      "member": "yaml/_yaml.cpython-312-x86_64-linux-gnu.so",
+      "source": "libyaml",
+      "what": "libyaml functions inside the binary; no text in the wheel"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "pyyaml",
+   "plannedMirrorObject": "sha256/16aa9de7f6e3f71936a4bd131b00fe968a35c5964ae7a2af6395c69686860426",
+   "purl": "pkg:pypi/pyyaml@6.0.5",
+   "requires": [],
+   "sha256": "16aa9de7f6e3f71936a4bd131b00fe968a35c5964ae7a2af6395c69686860426",
+   "size": 848765,
+   "sourceUrl": "https://files.pythonhosted.org/packages/04/ab/fceba584a2f90d2a598200c932c94f1c2ce6f01290a0b0a4971097e46004/pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-12-15T00:31:43.445869Z",
+   "version": "6.0.5"
+  },
+  {
+   "fileName": "regex-2026.12.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (S3)",
+    "derived": false,
+    "expression": "Apache-2.0 AND CNRI-Python",
+    "files": [
+     {
+      "member": "regex-2026.12.10.dist-info/licenses/LICENSE.txt",
+      "sha256": "bff55ef4cdcc8c14ce259f8e8ab60e264418440d6335f4dc138273fbd506144d",
+      "size": 11584
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "2622-2813",
+      "member": "regex/tests/test_regex.py",
+      "source": "TRE",
+      "what": "tests borrowed from TRE"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "regex",
+   "plannedMirrorObject": "sha256/dd1e49a1e6739678cf4769f1976e6795171313747e0210308da7a722b570b04b",
+   "purl": "pkg:pypi/regex@2026.12.10",
+   "requires": [],
+   "sha256": "dd1e49a1e6739678cf4769f1976e6795171313747e0210308da7a722b570b04b",
+   "size": 824506,
+   "sourceUrl": "https://files.pythonhosted.org/packages/aa/c3/b3577bec897034d69596968beffa047ac058c972709f2a8f4e0941293245/regex-2026.12.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-12-10T19:43:17.585091Z",
+   "version": "2026.12.10"
+  },
+  {
+   "fileName": "requests-2.34.2-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T26) from the wheel's own texts; METADATA says Apache-2.0",
+    "derived": true,
+    "expression": "Apache-2.0",
+    "files": [
+     {
+      "member": "requests-2.34.2.dist-info/licenses/LICENSE",
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+      "size": 10142
+     },
+     {
+      "member": "requests-2.34.2.dist-info/licenses/NOTICE",
+      "sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc",
+      "size": 38
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "requests",
+   "plannedMirrorObject": "sha256/2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+   "purl": "pkg:pypi/requests@2.34.2",
+   "requires": [
+    {
+     "met": true,
+     "package": "certifi",
+     "pinned": "2026.11.20",
+     "requirement": "certifi>=2023.5.7"
+    },
+    {
+     "met": true,
+     "package": "charset-normalizer",
+     "pinned": "3.5.3",
+     "requirement": "charset_normalizer<4,>=2"
+    },
+    {
+     "met": true,
+     "package": "idna",
+     "pinned": "3.22",
+     "requirement": "idna<4,>=2.5"
+    },
+    {
+     "met": true,
+     "package": "urllib3",
+     "pinned": "2.8.1",
+     "requirement": "urllib3<3,>=1.26"
+    }
+   ],
+   "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+   "size": 73075,
+   "sourceUrl": "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl",
+   "uploadTime": "2026-05-14T19:25:26.443000Z",
+   "version": "2.34.2"
+  },
+  {
+   "fileName": "requests_file-3.0.1-py2.py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T27) from the wheel's own texts; METADATA says Apache 2.0",
+    "derived": true,
+    "expression": "Apache-2.0",
+    "files": [
+     {
+      "member": "requests_file-3.0.1.dist-info/licenses/LICENSE",
+      "sha256": "39ff1bc4e15ffced0047d99689d06f54bb29ce47844927a03eaa29ebb9ac0f17",
+      "size": 581
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "requests-file",
+   "plannedMirrorObject": "sha256/d0f5eb94353986d998f80ac63c7f146a307728be051d4d1cd390dbdb59c10fa2",
+   "purl": "pkg:pypi/requests-file@3.0.1",
+   "requires": [
+    {
+     "met": true,
+     "package": "requests",
+     "pinned": "2.34.2",
+     "requirement": "requests>=1.0.0"
+    }
+   ],
+   "sha256": "d0f5eb94353986d998f80ac63c7f146a307728be051d4d1cd390dbdb59c10fa2",
+   "size": 4514,
+   "sourceUrl": "https://files.pythonhosted.org/packages/e1/d5/de8f089119205a09da657ed4784c584ede8381a0ce6821212a6d4ca47054/requests_file-3.0.1-py2.py3-none-any.whl",
+   "uploadTime": "2025-10-20T18:56:41.184214Z",
+   "version": "3.0.1"
+  },
+  {
+   "fileName": "rich-15.0.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T28) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND MPL-2.0 AND BSD-2-Clause",
+    "files": [
+     {
+      "member": "rich-15.0.0.dist-info/licenses/LICENSE",
+      "sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
+      "size": 1056
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-88",
+      "member": "rich/filesize.py",
+      "source": "pyfilesystem2",
+      "what": "borrowed from pyfilesystem2"
+     },
+     {
+      "class": "TRACE",
+      "lines": "4-24",
+      "member": "rich/_palettes.py",
+      "source": "see what",
+      "what": "colour table taken from Wikipedia"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-4",
+      "member": "rich/_unicode_data/unicode10-0-0.py",
+      "source": "see what",
+      "what": "width tables made from Unicode data; every file of the folder"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 2
+    }
+   },
+   "package": "rich",
+   "plannedMirrorObject": "sha256/33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+   "purl": "pkg:pypi/rich@15.0.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "markdown-it-py",
+     "pinned": "4.4.0",
+     "requirement": "markdown-it-py (>=2.2.0)"
+    },
+    {
+     "met": true,
+     "package": "pygments",
+     "pinned": "2.21.0",
+     "requirement": "pygments (>=2.13.0,<3.0.0)"
+    }
+   ],
+   "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+   "size": 310654,
+   "sourceUrl": "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl",
+   "uploadTime": "2026-04-12T08:24:02.830783Z",
+   "version": "15.0.0"
+  },
+  {
+   "fileName": "setuptools-84.2.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A3) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND Apache-2.0 AND (Apache-2.0 OR BSD-2-Clause) AND BSD-3-Clause AND MPL-2.0 AND LGPL-3.0-or-later AND PSF-2.0",
+    "files": [
+     {
+      "member": "setuptools/_vendor/importlib_metadata-8.7.1.dist-info/licenses/LICENSE",
+      "sha256": "458502e12d97bbf64438606a20044aa85eb05fb0a8a807bb35dbec253fd1fc04",
+      "size": 10278
+     },
+     {
+      "member": "setuptools/_vendor/jaraco_context-6.1.0.dist-info/licenses/LICENSE",
+      "sha256": "9755a18519666e5f0f4cae3daad3d7012bcae48a600b31237d75e9fe134e6683",
+      "size": 1076
+     },
+     {
+      "member": "setuptools/_vendor/jaraco_functools-4.4.0.dist-info/licenses/LICENSE",
+      "sha256": "5a57cb4db85e2a2dd88c290628908add57e3451449e0a9a71fdfb38776fd759d",
+      "size": 1076
+     },
+     {
+      "member": "setuptools/_vendor/more_itertools-10.8.0.dist-info/licenses/LICENSE",
+      "sha256": "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46",
+      "size": 1053
+     },
+     {
+      "member": "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE",
+      "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+      "size": 197
+     },
+     {
+      "member": "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE.APACHE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "size": 10174
+     },
+     {
+      "member": "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE.BSD",
+      "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+      "size": 1344
+     },
+     {
+      "member": "setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",
+      "sha256": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
+      "size": 1089
+     },
+     {
+      "member": "setuptools/_vendor/tomli-2.4.0.dist-info/licenses/LICENSE",
+      "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+      "size": 1072
+     },
+     {
+      "member": "setuptools/_vendor/wheel-0.46.3.dist-info/licenses/LICENSE.txt",
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654",
+      "size": 1107
+     },
+     {
+      "member": "setuptools/_vendor/zipp-3.23.0.dist-info/licenses/LICENSE",
+      "sha256": "5a57cb4db85e2a2dd88c290628908add57e3451449e0a9a71fdfb38776fd759d",
+      "size": 1076
+     },
+     {
+      "member": "setuptools/config/NOTICE",
+      "sha256": "2dddf08818297a3b89d43d95ff659d8da85741108c9136dfa3a4d856c0623bd8",
+      "size": 493
+     },
+     {
+      "member": "setuptools/config/_validate_pyproject/NOTICE",
+      "sha256": "09c9bcea95ca086f8bc5bed174e40bc835b297d40fb5f86bbbb570fe0a5581a7",
+      "size": 18737
+     },
+     {
+      "member": "setuptools-84.2.1.dist-info/licenses/LICENSE",
+      "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+      "size": 1023
+     },
+     {
+      "member": "setuptools/_vendor/autocommand-2.2.2.dist-info/LICENSE",
+      "sha256": "ade78d04982d69972d444a8e14a94f87a2334dd3855cc80348ea8e240aa0df2d",
+      "size": 7634
+     },
+     {
+      "member": "setuptools/_vendor/backports.tarfile-1.2.0.dist-info/LICENSE",
+      "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+      "size": 1023
+     },
+     {
+      "member": "setuptools/_vendor/jaraco.text-4.0.0.dist-info/LICENSE",
+      "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+      "size": 1023
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "all (8 files)",
+      "member": "setuptools/*.exe",
+      "source": "not named",
+      "what": "eight launcher programs, source and licence not shown in the wheel"
+     },
+     {
+      "class": "CODE",
+      "lines": "4-23",
+      "member": "setuptools/_itertools.py",
+      "source": "jaraco.itertools",
+      "what": "copied from jaraco.itertools 6.1"
+     },
+     {
+      "class": "CODE",
+      "lines": "4764-4838",
+      "member": "setuptools/_vendor/more_itertools/more.py",
+      "source": "page: ActiveState recipe",
+      "what": "function based on an ActiveState recipe"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-1471",
+      "member": "setuptools/_vendor/more_itertools/recipes.py",
+      "source": "Python",
+      "what": "functions from Python's itertools documentation"
+     },
+     {
+      "class": "CODE",
+      "lines": "495-500",
+      "member": "setuptools/_vendor/wheel/_bdist_wheel.py",
+      "source": "Python",
+      "what": "helper copied from dir_util (distutils)"
+     },
+     {
+      "class": "CODE",
+      "lines": "562-567",
+      "member": "setuptools/command/bdist_wheel.py",
+      "source": "Python",
+      "what": "helper copied from dir_util (distutils)"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-34",
+      "member": "setuptools/config/_validate_pyproject/__init__.py",
+      "source": "validate-pyproject",
+      "what": "generated by validate-pyproject"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-1453",
+      "member": "setuptools/config/_validate_pyproject/fastjsonschema_validations.py",
+      "source": "fastjsonschema",
+      "what": "generated by fastjsonschema"
+     },
+     {
+      "class": "CODE",
+      "lines": "545-623",
+      "member": "setuptools/dist.py",
+      "source": "Python",
+      "what": "method adapted from distutils"
+     },
+     {
+      "class": "CODE",
+      "lines": "689-732",
+      "member": "setuptools/dist.py",
+      "source": "Python",
+      "what": "method adopted from distutils"
+     },
+     {
+      "class": "CODE",
+      "lines": "10-30",
+      "member": "setuptools/windows_support.py",
+      "source": "page: question-and-answer site",
+      "what": "function from a question-and-answer site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-799",
+      "member": "setuptools/_vendor/packaging/licenses/_spdx.py",
+      "source": "see what",
+      "what": "SPDX licence list data"
+     }
+    ],
+    "openCount": {
+     "CODE": 11,
+     "TRACE": 1
+    }
+   },
+   "package": "setuptools",
+   "plannedMirrorObject": "sha256/ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+   "purl": "pkg:pypi/setuptools@84.2.1",
+   "requires": [],
+   "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+   "size": 876263,
+   "sourceUrl": "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl",
+   "uploadTime": "2026-10-20T19:01:35.678013Z",
+   "version": "84.2.1"
+  },
+  {
+   "fileName": "shellingham-1.5.4-py2.py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T29) from the wheel's own texts; METADATA says ISC License",
+    "derived": true,
+    "expression": "ISC",
+    "files": [
+     {
+      "member": "shellingham-1.5.4.dist-info/LICENSE",
+      "sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d",
+      "size": 751
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "shellingham",
+   "plannedMirrorObject": "sha256/7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686",
+   "purl": "pkg:pypi/shellingham@1.5.4",
+   "requires": [],
+   "sha256": "7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686",
+   "size": 9755,
+   "sourceUrl": "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl",
+   "uploadTime": "2023-10-24T04:13:38.866125Z",
+   "version": "1.5.4"
+  },
+  {
+   "fileName": "smart_open-10.0.5-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T30)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "smart_open-10.0.5.dist-info/licenses/LICENSE",
+      "sha256": "aedb4d99609243cb7d21e878af73a08cdf0fe32b94d6e09f59b39e8c2279844e",
+      "size": 1083
+     }
+    ],
+    "open": [
+     {
+      "class": "TRACE",
+      "lines": "39-40",
+      "member": "smart_open/concurrency.py",
+      "source": "see what",
+      "what": "names a public code snippet as reference"
+     }
+    ],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 1
+    }
+   },
+   "package": "smart-open",
+   "plannedMirrorObject": "sha256/50b74ad007def98e23bc6b3a7d622b042ed7f02f6475aef300fb9b605ea7aaf3",
+   "purl": "pkg:pypi/smart-open@10.0.5",
+   "requires": [
+    {
+     "met": true,
+     "package": "requests",
+     "pinned": "2.34.2",
+     "requirement": "requests; extra == \"http\""
+    },
+    {
+     "met": true,
+     "package": "wrapt",
+     "pinned": "2.5.2",
+     "requirement": "wrapt"
+    }
+   ],
+   "sha256": "50b74ad007def98e23bc6b3a7d622b042ed7f02f6475aef300fb9b605ea7aaf3",
+   "size": 77816,
+   "sourceUrl": "https://files.pythonhosted.org/packages/db/46/861d4fecc3ca3edde13a9aa91ce35ac0339cc3dd5c9b1c6ad567599fa93b/smart_open-10.0.5-py3-none-any.whl",
+   "uploadTime": "2026-12-16T09:38:33.976393Z",
+   "version": "10.0.5"
+  },
+  {
+   "fileName": "spacy-3.8.21-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A7) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND Apache-2.0 AND BSD-3-Clause AND CC-BY-4.0",
+    "files": [
+     {
+      "member": "spacy-3.8.21.dist-info/licenses/LICENSE",
+      "sha256": "3f4378e67708fecacd3e27651c8bc0f977cf20789e19da0d81a2840e7cf573a2",
+      "size": 1128
+     },
+     {
+      "member": "spacy/lang/hr/lemma_lookup_license.txt",
+      "sha256": "d372ae323d338c36c5631b25671cd65fae6c117148edb5f3bc2f7f15954da6db",
+      "size": 971
+     },
+     {
+      "member": "spacy/lang/sr/lemma_lookup_licence.txt",
+      "sha256": "12106e7cc209f3a9e17ecf2e100290da669701b349ad1fdb5d4ac472f3e3a8ef",
+      "size": 1549
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "155-165",
+      "member": "spacy/cli/find_threshold.py",
+      "source": "page: question-and-answer site",
+      "what": "adapted from a question-and-answer site"
+     },
+     {
+      "class": "CODE",
+      "lines": "605-651",
+      "member": "spacy/lang/fa/generate_verbs_exc.py",
+      "source": "HAZM",
+      "what": "changed copy of HAZM's verb code"
+     },
+     {
+      "class": "CODE",
+      "lines": "147-162",
+      "member": "spacy/lang/hi/lex_attrs.py",
+      "source": "hindi-tokenizer",
+      "what": "adapted from a paper and hindi-tokenizer"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-9870",
+      "member": "spacy/matcher/levenshtein.c",
+      "source": "Cython",
+      "what": "written by Cython 3.3.2, with Cython's helper code"
+     },
+     {
+      "class": "CODE",
+      "lines": "3-108",
+      "member": "spacy/tests/tokenizer/test_naughty_strings.py",
+      "source": "Big List of Naughty Strings",
+      "what": "the Big List of Naughty Strings"
+     },
+     {
+      "class": "TRACE",
+      "lines": "206-260~",
+      "member": "spacy/glossary.py",
+      "source": "see what",
+      "what": "labels from the ClearNLP guidelines"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-57",
+      "member": "spacy/lang/af/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-33",
+      "member": "spacy/lang/am/stop_words.py",
+      "source": "see what",
+      "what": "word list from two theses"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-145",
+      "member": "spacy/lang/az/stop_words.py",
+      "source": "see what",
+      "what": "stop words of advertools"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-198",
+      "member": "spacy/lang/bo/stop_words.py",
+      "source": "see what",
+      "what": "word list from a data archive record"
+     },
+     {
+      "class": "TRACE",
+      "lines": "19-28",
+      "member": "spacy/lang/char_classes.py",
+      "source": "see what",
+      "what": "character ranges from a Wikipedia table"
+     },
+     {
+      "class": "TRACE",
+      "lines": "2-365",
+      "member": "spacy/lang/cs/stop_words.py",
+      "source": "see what",
+      "what": "stop words of stopwords-iso and of a second list"
+     },
+     {
+      "class": "TRACE",
+      "lines": "19-30",
+      "member": "spacy/lang/da/lex_attrs.py",
+      "source": "see what",
+      "what": "word list from a web page"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-45",
+      "member": "spacy/lang/da/stop_words.py",
+      "source": "see what",
+      "what": "word list picked by a named person"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-581",
+      "member": "spacy/lang/da/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "abbreviations from a site and others"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-87",
+      "member": "spacy/lang/el/stop_words.py",
+      "source": "see what",
+      "what": "word list from a forum"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-41",
+      "member": "spacy/lang/et/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "3-60~",
+      "member": "spacy/lang/eu/lex_attrs.py",
+      "source": "see what",
+      "what": "number words from two sites"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-105",
+      "member": "spacy/lang/eu/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso and two sites"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-393",
+      "member": "spacy/lang/fa/stop_words.py",
+      "source": "see what",
+      "what": "word list from the HAZM package"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-110",
+      "member": "spacy/lang/fi/stop_words.py",
+      "source": "see what",
+      "what": "stop words of stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "8-100~",
+      "member": "spacy/lang/fi/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "abbreviations and forms from two language guides"
+     },
+     {
+      "class": "TRACE",
+      "lines": "8-9",
+      "member": "spacy/lang/ga/lemmatizer.py",
+      "source": "see what",
+      "what": "names BuNaMo as source of its lookup data"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-1981",
+      "member": "spacy/lang/gd/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "rules from a spelling standard and the ARCOSG corpus"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-239",
+      "member": "spacy/lang/hi/stop_words.py",
+      "source": "see what",
+      "what": "two sources behind links"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-344",
+      "member": "spacy/lang/hr/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "5-220~",
+      "member": "spacy/lang/id/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "abbreviations from a Wiktionary page"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-4",
+      "member": "spacy/lang/ja/stop_words.py",
+      "source": "see what",
+      "what": "made from a Wikipedia dump"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-37",
+      "member": "spacy/lang/la/stop_words.py",
+      "source": "see what",
+      "what": "word list corrected from the Perseus list"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-167",
+      "member": "spacy/lang/lv/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-192",
+      "member": "spacy/lang/mr/stop_words.py",
+      "source": "see what",
+      "what": "stop words of stopwords-iso and stopwords-json"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-1943",
+      "member": "spacy/lang/ms/_tokenizer_exceptions_list.py",
+      "source": "see what",
+      "what": "word list from a dictionary site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "5-1500~",
+      "member": "spacy/lang/ms/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "abbreviations from a Wiktionary page"
+     },
+     {
+      "class": "TRACE",
+      "lines": "62-76",
+      "member": "spacy/lang/ne/lex_attrs.py",
+      "source": "see what",
+      "what": "adapted from the Hindi file and a grammar paper"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-494",
+      "member": "spacy/lang/ne/stop_words.py",
+      "source": "see what",
+      "what": "stop words of NepaliStopWords"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-7",
+      "member": "spacy/lang/nl/stop_words.py",
+      "source": "see what",
+      "what": "a list from a web page, extended with stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "8-14",
+      "member": "spacy/lang/nn/examples.py",
+      "source": "see what",
+      "what": "sentences from a press office translation memory"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-78",
+      "member": "spacy/lang/pl/stop_words.py",
+      "source": "see what",
+      "what": "stop words of stopwords-iso and of a second list"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-499",
+      "member": "spacy/lang/ro/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "9-95~",
+      "member": "spacy/lang/ro/tokenizer_exceptions.py",
+      "source": "see what",
+      "what": "abbreviations from Wiktionary and a treebank"
+     },
+     {
+      "class": "TRACE",
+      "lines": "18-39",
+      "member": "spacy/lang/ru/examples.py",
+      "source": "see what",
+      "what": "quotes from books and newspapers"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-515",
+      "member": "spacy/lang/sa/stop_words.py",
+      "source": "see what",
+      "what": "a public code snippet"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-424",
+      "member": "spacy/lang/sk/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-sk"
+     },
+     {
+      "class": "TRACE",
+      "lines": "41-62",
+      "member": "spacy/lang/sl/punctuation.py",
+      "source": "see what",
+      "what": "list of the Obeliks tokenizer"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-84",
+      "member": "spacy/lang/sl/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-229",
+      "member": "spacy/lang/sq/stop_words.py",
+      "source": "see what",
+      "what": "word list from index-albanian"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-27",
+      "member": "spacy/lang/ti/stop_words.py",
+      "source": "see what",
+      "what": "stop words of Tigrinya-WordCount"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-557",
+      "member": "spacy/lang/tr/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-iso"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-173",
+      "member": "spacy/lang/tt/stop_words.py",
+      "source": "see what",
+      "what": "word list from stopwords-tt"
+     },
+     {
+      "class": "TRACE",
+      "lines": "3-45~",
+      "member": "spacy/lang/ur/lex_attrs.py",
+      "source": "see what",
+      "what": "number words from four sites"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-513",
+      "member": "spacy/lang/ur/stop_words.py",
+      "source": "see what",
+      "what": "word list from unnamed internet sources"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-1947",
+      "member": "spacy/lang/vi/stop_words.py",
+      "source": "see what",
+      "what": "word list from vietnamese-stopwords"
+     },
+     {
+      "class": "TRACE",
+      "lines": "8-22",
+      "member": "spacy/lang/yo/examples.py",
+      "source": "see what",
+      "what": "sentences from Wikipedia and a news site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-9",
+      "member": "spacy/lang/yo/stop_words.py",
+      "source": "see what",
+      "what": "word list from more-stoplists"
+     },
+     {
+      "class": "TRACE",
+      "lines": "8-16",
+      "member": "spacy/lang/zh/examples.py",
+      "source": "see what",
+      "what": "sentences from Wikipedia"
+     },
+     {
+      "class": "TRACE",
+      "lines": "5-13",
+      "member": "spacy/tests/lang/af/test_text.py",
+      "source": "see what",
+      "what": "excerpt of the Universal Declaration of Human Rights"
+     },
+     {
+      "class": "TRACE",
+      "lines": "3-30",
+      "member": "spacy/tests/lang/nn/test_tokenizer.py",
+      "source": "see what",
+      "what": "sentences of a Norwegian translation memory"
+     },
+     {
+      "class": "TRACE",
+      "lines": "5-6",
+      "member": "spacy/tests/lang/ta/test_text.py",
+      "source": "see what",
+      "what": "excerpt of Wikipedia"
+     },
+     {
+      "class": "TRACE",
+      "lines": "9-18",
+      "member": "spacy/tests/lang/tl/test_text.py",
+      "source": "see what",
+      "what": "excerpt of a book"
+     },
+     {
+      "class": "TRACE",
+      "lines": "2-18",
+      "member": "spacy/tests/lang/xx/test_text.py",
+      "source": "see what",
+      "what": "excerpt of a web site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "348-354",
+      "member": "spacy/tests/test_cli.py",
+      "source": "see what",
+      "what": "lines of the NorNE corpus"
+     },
+     {
+      "class": "TRACE",
+      "lines": "318-334",
+      "member": "spacy/tests/test_displacy.py",
+      "source": "see what",
+      "what": "words from the HAZM site"
+     },
+     {
+      "class": "TRACE",
+      "lines": "18-70",
+      "member": "spacy/tests/tokenizer/test_urls.py",
+      "source": "see what",
+      "what": "URL lists of the web page that the tokenizer's URL pattern names; no licence named here"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1140-1161",
+      "member": "spacy/util.py",
+      "source": "see what",
+      "what": "links to a question-and-answer site above code (lines 1169, 1729 too)"
+     }
+    ],
+    "openCount": {
+     "CODE": 5,
+     "TRACE": 59
+    }
+   },
+   "package": "spacy",
+   "plannedMirrorObject": "sha256/1720289889ed892d007f77112a64e63f1e1ab2d200a5bf4192651290cab13837",
+   "purl": "pkg:pypi/spacy@3.8.21",
+   "requires": [
+    {
+     "met": true,
+     "package": "catalogue",
+     "pinned": "2.0.10",
+     "requirement": "catalogue<2.1.0,>=2.0.6"
+    },
+    {
+     "met": true,
+     "package": "click",
+     "pinned": "8.5.1",
+     "requirement": "click<9.0.0,>=8.2.1"
+    },
+    {
+     "met": true,
+     "package": "confection",
+     "pinned": "1.3.4",
+     "requirement": "confection<2.0.0,>=1.3.4"
+    },
+    {
+     "met": true,
+     "package": "cymem",
+     "pinned": "2.0.16",
+     "requirement": "cymem<2.1.0,>=2.0.2"
+    },
+    {
+     "met": true,
+     "package": "jinja2",
+     "pinned": "3.1.6",
+     "requirement": "jinja2"
+    },
+    {
+     "met": true,
+     "package": "murmurhash",
+     "pinned": "1.0.16",
+     "requirement": "murmurhash<1.1.0,>=0.28.0"
+    },
+    {
+     "met": true,
+     "package": "numpy",
+     "pinned": "2.4.6",
+     "requirement": "numpy>=1.19.0; python_version >= \"3.9\""
+    },
+    {
+     "met": true,
+     "package": "packaging",
+     "pinned": "26.4",
+     "requirement": "packaging>=20.0"
+    },
+    {
+     "met": true,
+     "package": "preshed",
+     "pinned": "3.0.13",
+     "requirement": "preshed!=3.0.14,<3.1.0,>=3.0.2"
+    },
+    {
+     "met": true,
+     "package": "pydantic",
+     "pinned": "2.14.4",
+     "requirement": "pydantic<3.0.0,>=2.0.0"
+    },
+    {
+     "met": true,
+     "package": "requests",
+     "pinned": "2.34.2",
+     "requirement": "requests<3.0.0,>=2.13.0"
+    },
+    {
+     "met": true,
+     "package": "setuptools",
+     "pinned": "84.2.1",
+     "requirement": "setuptools"
+    },
+    {
+     "met": true,
+     "package": "spacy-legacy",
+     "pinned": "3.0.12",
+     "requirement": "spacy-legacy<3.1.0,>=3.0.11"
+    },
+    {
+     "met": true,
+     "package": "spacy-loggers",
+     "pinned": "1.0.5",
+     "requirement": "spacy-loggers<2.0.0,>=1.0.0"
+    },
+    {
+     "met": true,
+     "package": "srsly",
+     "pinned": "2.5.6",
+     "requirement": "srsly<3.0.0,>=2.5.3"
+    },
+    {
+     "met": true,
+     "package": "thinc",
+     "pinned": "10.0.0",
+     "requirement": "thinc!=9.*,<10.1.0,>=8.3.12"
+    },
+    {
+     "met": true,
+     "package": "tqdm",
+     "pinned": "4.70.2",
+     "requirement": "tqdm<5.0.0,>=4.38.0"
+    },
+    {
+     "met": true,
+     "package": "typer",
+     "pinned": "0.29.4",
+     "requirement": "typer<1.0.0,>=0.3.0"
+    },
+    {
+     "met": true,
+     "package": "wasabi",
+     "pinned": "1.1.3",
+     "requirement": "wasabi<1.2.0,>=0.9.1"
+    },
+    {
+     "met": true,
+     "package": "weasel",
+     "pinned": "1.1.0",
+     "requirement": "weasel<2.0.0,>=1.0.1"
+    }
+   ],
+   "sha256": "1720289889ed892d007f77112a64e63f1e1ab2d200a5bf4192651290cab13837",
+   "size": 7432914,
+   "sourceUrl": "https://files.pythonhosted.org/packages/2c/09/cec3a1bfb4077234a38be887e4f1f93b9e3a62177098433b1cf268c02f2c/spacy-3.8.21-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-12-09T21:51:57.848197Z",
+   "version": "3.8.21"
+  },
+  {
+   "fileName": "spacy_legacy-3.0.12-py2.py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T31) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "spacy_legacy-3.0.12.dist-info/LICENSE",
+      "sha256": "95437f29c5577d43e50a0c6a5b6e74b55984e41661d1e43e32cbafa3ca557099",
+      "size": 1073
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "spacy-legacy",
+   "plannedMirrorObject": "sha256/476e3bd0d05f8c339ed60f40986c07387c0a71479245d6d0f4298dbd52cda55f",
+   "purl": "pkg:pypi/spacy-legacy@3.0.12",
+   "requires": [],
+   "sha256": "476e3bd0d05f8c339ed60f40986c07387c0a71479245d6d0f4298dbd52cda55f",
+   "size": 29971,
+   "sourceUrl": "https://files.pythonhosted.org/packages/c3/55/12e842c70ff8828e34e543a2c7176dac4da006ca6901c9e8b43efab8bc6b/spacy_legacy-3.0.12-py2.py3-none-any.whl",
+   "uploadTime": "2023-01-23T09:04:13.450872Z",
+   "version": "3.0.12"
+  },
+  {
+   "fileName": "spacy_loggers-1.0.5-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T32) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "spacy_loggers-1.0.5.dist-info/LICENSE",
+      "sha256": "95437f29c5577d43e50a0c6a5b6e74b55984e41661d1e43e32cbafa3ca557099",
+      "size": 1073
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "spacy-loggers",
+   "plannedMirrorObject": "sha256/196284c9c446cc0cdb944005384270d775fdeaf4f494d8e269466cfa497ef645",
+   "purl": "pkg:pypi/spacy-loggers@1.0.5",
+   "requires": [],
+   "sha256": "196284c9c446cc0cdb944005384270d775fdeaf4f494d8e269466cfa497ef645",
+   "size": 22343,
+   "sourceUrl": "https://files.pythonhosted.org/packages/33/78/d1a1a026ef3af911159398c939b1509d5c36fe524c7b644f34a5146c4e16/spacy_loggers-1.0.5-py3-none-any.whl",
+   "uploadTime": "2023-09-11T12:26:50.586554Z",
+   "version": "1.0.5"
+  },
+  {
+   "fileName": "srsly-2.5.6-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A4) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND BSD-3-Clause AND Apache-2.0 AND TCL",
+    "files": [
+     {
+      "member": "srsly-2.5.6.dist-info/licenses/LICENSE",
+      "sha256": "6c9e9291cb685579e05a3f76c776cc5dee1ebd89d6823b93d5f875b96e4e5f11",
+      "size": 1103
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-7749",
+      "member": "srsly/msgpack/_epoch.cpp",
+      "source": "Cython",
+      "what": "C++ file generated by Cython, holds Cython's helper code"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-21046",
+      "member": "srsly/msgpack/_packer.cpp",
+      "source": "Cython",
+      "what": "written by Cython, with Cython's helper code"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-17558",
+      "member": "srsly/msgpack/_unpacker.cpp",
+      "source": "Cython",
+      "what": "C++ file generated by Cython, holds Cython's helper code"
+     },
+     {
+      "class": "CODE",
+      "lines": "274-274",
+      "member": "srsly/msgpack/unpack.h",
+      "source": "msgpack-c",
+      "what": "function from msgpack-c's timestamp.h"
+     },
+     {
+      "class": "CODE",
+      "lines": "all (6 files)",
+      "member": "srsly/tests/cloudpickle/*",
+      "source": "cloudpickle",
+      "what": "tests of the vendored cloudpickle, no head"
+     },
+     {
+      "class": "CODE",
+      "lines": "all (17 files)",
+      "member": "srsly/tests/msgpack/*",
+      "source": "msgpack",
+      "what": "tests of the vendored msgpack, no head"
+     },
+     {
+      "class": "CODE",
+      "lines": "all (36 files)",
+      "member": "srsly/tests/ruamel_yaml/*",
+      "source": "ruamel.yaml",
+      "what": "tests of the vendored ruamel.yaml, no head"
+     },
+     {
+      "class": "CODE",
+      "lines": "23-57",
+      "member": "srsly/tests/ruamel_yaml/test_json_numbers.py",
+      "source": "page: question-and-answer site",
+      "what": "test based on a question-and-answer site post"
+     },
+     {
+      "class": "CODE",
+      "lines": "all (4 files)",
+      "member": "srsly/tests/ujson/*",
+      "source": "ultrajson",
+      "what": "tests of the vendored ujson, no head"
+     },
+     {
+      "class": "CODE",
+      "lines": "61-68",
+      "member": "srsly/ujson/JSONtoObj.c",
+      "source": "Linux",
+      "what": "size check based on a Linux header"
+     },
+     {
+      "class": "CODE",
+      "lines": "1-1",
+      "member": "srsly/ujson/lib/dconv_wrapper.cc",
+      "source": "double-conversion",
+      "what": "uses double-conversion, which is compiled in; no notice here"
+     },
+     {
+      "class": "CODE",
+      "lines": "whole file, binary",
+      "member": "srsly/ujson/ujson.cpython-312-x86_64-linux-gnu.so",
+      "source": "double-conversion",
+      "what": "double-conversion linked in, by the wrapper's source; the binary does not name it; no text in the wheel"
+     }
+    ],
+    "openCount": {
+     "CODE": 12,
+     "TRACE": 0
+    }
+   },
+   "package": "srsly",
+   "plannedMirrorObject": "sha256/8f5537aae73b22399b00eab00c03e62a4001343fae94bef2753f30e50ba48b43",
+   "purl": "pkg:pypi/srsly@2.5.6",
+   "requires": [
+    {
+     "met": true,
+     "package": "catalogue",
+     "pinned": "2.0.10",
+     "requirement": "catalogue<2.1.0,>=2.0.3"
+    }
+   ],
+   "sha256": "8f5537aae73b22399b00eab00c03e62a4001343fae94bef2753f30e50ba48b43",
+   "size": 1253184,
+   "sourceUrl": "https://files.pythonhosted.org/packages/d8/4e/0aaf9941bc92d4e6d1bda12658e122c7734254e1fc07445deddf223e2d12/srsly-2.5.6-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "uploadTime": "2026-11-03T23:36:43.899689Z",
+   "version": "2.5.6"
+  },
+  {
+   "fileName": "thinc-10.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T33) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT; its MurmurHash files are dedicated to the public domain, no notice duty (F15)",
+    "derived": true,
+    "expression": "MIT AND BSD-3-Clause",
+    "files": [
+     {
+      "member": "thinc-10.0.0.dist-info/licenses/LICENSE",
+      "sha256": "d7192459f33a5d8c66358e2115ccbd3265478750f0b9d15f0c22e68e3ce6cc1e",
+      "size": 1123
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "259-275~",
+      "member": "thinc/backends/linalg.pxd",
+      "source": "page: Wikipedia",
+      "what": "variance code from a Wikipedia article"
+     },
+     {
+      "class": "CODE",
+      "lines": "1048-1068",
+      "member": "thinc/backends/ops.py",
+      "source": "page, not named",
+      "what": "function taken from a web page"
+     },
+     {
+      "class": "CODE",
+      "lines": "1591-1592",
+      "member": "thinc/tests/backends/test_ops.py",
+      "source": "page: question-and-answer site",
+      "what": "one line from a question-and-answer site"
+     },
+     {
+      "class": "CODE",
+      "lines": "94-105",
+      "member": "thinc/tests/backends/test_ops.py",
+      "source": "transformers",
+      "what": "function under a link to transformers' source"
+     },
+     {
+      "class": "CODE",
+      "lines": "11-34",
+      "member": "thinc/tests/test_import__all__.py",
+      "source": "page: question-and-answer site",
+      "what": "adapted from a question-and-answer site"
+     },
+     {
+      "class": "CODE",
+      "lines": "77-150",
+      "member": "thinc/tests/test_util.py",
+      "source": "Keras",
+      "what": "test taken from Keras"
+     }
+    ],
+    "openCount": {
+     "CODE": 6,
+     "TRACE": 0
+    }
+   },
+   "package": "thinc",
+   "plannedMirrorObject": "sha256/144853378e9b9f2f2d4f948193fbd41f25edd986d31f16559ea95a5ac2b525d2",
+   "purl": "pkg:pypi/thinc@10.0.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "blis",
+     "pinned": "1.3.4",
+     "requirement": "blis<1.4.0,>=1.3.0"
+    },
+    {
+     "met": true,
+     "package": "catalogue",
+     "pinned": "2.0.10",
+     "requirement": "catalogue<2.1.0,>=2.0.4"
+    },
+    {
+     "met": true,
+     "package": "confection",
+     "pinned": "1.3.4",
+     "requirement": "confection<2.0.0,>=1.3.2"
+    },
+    {
+     "met": true,
+     "package": "cymem",
+     "pinned": "2.0.16",
+     "requirement": "cymem<2.1.0,>=2.0.2"
+    },
+    {
+     "met": true,
+     "package": "murmurhash",
+     "pinned": "1.0.16",
+     "requirement": "murmurhash<1.1.0,>=1.0.2"
+    },
+    {
+     "met": true,
+     "package": "numpy",
+     "pinned": "2.4.6",
+     "requirement": "numpy<3.0.0,>=1.21.0"
+    },
+    {
+     "met": true,
+     "package": "packaging",
+     "pinned": "26.4",
+     "requirement": "packaging>=20.0"
+    },
+    {
+     "met": true,
+     "package": "preshed",
+     "pinned": "3.0.13",
+     "requirement": "preshed<3.1.0,>=3.0.2"
+    },
+    {
+     "met": true,
+     "package": "pydantic",
+     "pinned": "2.14.4",
+     "requirement": "pydantic<3.0.0,>=2.0.0"
+    },
+    {
+     "met": true,
+     "package": "setuptools",
+     "pinned": "84.2.1",
+     "requirement": "setuptools"
+    },
+    {
+     "met": true,
+     "package": "srsly",
+     "pinned": "2.5.6",
+     "requirement": "srsly<3.1.0,>=2.4.0"
+    },
+    {
+     "met": true,
+     "package": "wasabi",
+     "pinned": "1.1.3",
+     "requirement": "wasabi<1.2.0,>=0.8.1"
+    }
+   ],
+   "sha256": "144853378e9b9f2f2d4f948193fbd41f25edd986d31f16559ea95a5ac2b525d2",
+   "size": 4287107,
+   "sourceUrl": "https://files.pythonhosted.org/packages/28/f0/f3a60b56f16a37a0a37e730fa6f5f02cf954a77b62197cbb1f4819b1a928/thinc-10.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "uploadTime": "2026-10-27T10:21:34.766591Z",
+   "version": "10.0.0"
+  },
+  {
+   "fileName": "tldextract-5.4.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A6) from the wheel's own texts; METADATA says BSD-3-Clause",
+    "derived": true,
+    "expression": "BSD-3-Clause AND MPL-2.0",
+    "files": [
+     {
+      "member": "tldextract-5.4.0.dist-info/licenses/LICENSE",
+      "sha256": "cc204e03504deb15a3ff822addb5a48edc9a0222bfa310479b8274cf6b563458",
+      "size": 1527
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "tldextract",
+   "plannedMirrorObject": "sha256/7f02aed30bd3b6ad5717192eb859a39b20aafc7caf3917d9cf6cb00a58efb34f",
+   "purl": "pkg:pypi/tldextract@5.4.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "filelock",
+     "pinned": "4.6.1",
+     "requirement": "filelock>=3.0.8"
+    },
+    {
+     "met": true,
+     "package": "idna",
+     "pinned": "3.22",
+     "requirement": "idna"
+    },
+    {
+     "met": true,
+     "package": "requests-file",
+     "pinned": "3.0.1",
+     "requirement": "requests-file>=1.4"
+    },
+    {
+     "met": true,
+     "package": "requests",
+     "pinned": "2.34.2",
+     "requirement": "requests>=2.1.0"
+    }
+   ],
+   "sha256": "7f02aed30bd3b6ad5717192eb859a39b20aafc7caf3917d9cf6cb00a58efb34f",
+   "size": 107482,
+   "sourceUrl": "https://files.pythonhosted.org/packages/b8/e0/d5760e222a7e3f3aec7ef59f6dff952af27d09ec168bcca50751d9698151/tldextract-5.4.0-py3-none-any.whl",
+   "uploadTime": "2026-10-03T21:32:45.842341Z",
+   "version": "5.4.0"
+  },
+  {
+   "fileName": "tqdm-4.70.2-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (S2) from the wheel's own texts; METADATA says MPL-2.0 AND MIT",
+    "derived": true,
+    "expression": "MPL-2.0 AND MIT",
+    "files": [
+     {
+      "member": "tqdm-4.70.2.dist-info/licenses/LICENCE",
+      "sha256": "fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de",
+      "size": 1985
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "63-110",
+      "member": "tqdm/utils.py",
+      "source": "envwrap",
+      "what": "basic version of the envwrap project"
+     },
+     {
+      "class": "TRACE",
+      "lines": "774-955",
+      "member": "tqdm/std.py",
+      "source": "see what",
+      "what": "method refers to a question-and-answer site post"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 1
+    }
+   },
+   "package": "tqdm",
+   "plannedMirrorObject": "sha256/5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e",
+   "purl": "pkg:pypi/tqdm@4.70.2",
+   "requires": [],
+   "sha256": "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e",
+   "size": 80326,
+   "sourceUrl": "https://files.pythonhosted.org/packages/62/3b/1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9/tqdm-4.70.2-py3-none-any.whl",
+   "uploadTime": "2026-12-15T20:49:39.306730Z",
+   "version": "4.70.2"
+  },
+  {
+   "fileName": "truststore-0.10.5-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T34)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "truststore-0.10.5.dist-info/licenses/LICENSE",
+      "sha256": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca",
+      "size": 1086
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "27-29",
+      "member": "truststore/_api.py",
+      "source": "typeshed",
+      "what": "two type names from typeshed"
+     },
+     {
+      "class": "CODE",
+      "lines": "7-19",
+      "member": "truststore/_openssl.py",
+      "source": "certifi-system-store",
+      "what": "file list based on certifi-system-store"
+     }
+    ],
+    "openCount": {
+     "CODE": 2,
+     "TRACE": 0
+    }
+   },
+   "package": "truststore",
+   "plannedMirrorObject": "sha256/9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+   "purl": "pkg:pypi/truststore@0.10.5",
+   "requires": [],
+   "sha256": "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+   "size": 19017,
+   "sourceUrl": "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl",
+   "uploadTime": "2026-10-12T22:27:30.377491Z",
+   "version": "0.10.5"
+  },
+  {
+   "fileName": "typer-0.29.4-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A5) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND BSD-3-Clause",
+    "files": [
+     {
+      "member": "typer-0.29.4.dist-info/licenses/LICENSE",
+      "sha256": "58992cebcf8dfb6e40c4e2112ed12126c243666dca3912a3d78b7ecac4859d49",
+      "size": 1086
+     },
+     {
+      "member": "typer/_click/LICENSE.txt",
+      "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+      "size": 1475
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "1-758",
+      "member": "typer/rich_utils.py",
+      "source": "rich-click",
+      "what": "taken from rich-click and changed"
+     },
+     {
+      "class": "CODE",
+      "lines": "536-675",
+      "member": "typer/rich_utils.py",
+      "source": "rich-cli",
+      "what": "based on rich-cli"
+     }
+    ],
+    "openCount": {
+     "CODE": 2,
+     "TRACE": 0
+    }
+   },
+   "package": "typer",
+   "plannedMirrorObject": "sha256/263ada9e3ccb6a12d5d40daaf0d1e7410d8fc34d1db6866fe75b3aecccb5e2de",
+   "purl": "pkg:pypi/typer@0.29.4",
+   "requires": [
+    {
+     "met": true,
+     "package": "annotated-doc",
+     "pinned": "0.0.7",
+     "requirement": "annotated-doc>=0.0.2"
+    },
+    {
+     "met": true,
+     "package": "pydantic",
+     "pinned": "2.14.4",
+     "requirement": "pydantic>=2.5.3"
+    },
+    {
+     "met": true,
+     "package": "rich",
+     "pinned": "15.0.0",
+     "requirement": "rich>=13.8.0"
+    },
+    {
+     "met": true,
+     "package": "shellingham",
+     "pinned": "1.5.4",
+     "requirement": "shellingham>=1.3.0"
+    }
+   ],
+   "sha256": "263ada9e3ccb6a12d5d40daaf0d1e7410d8fc34d1db6866fe75b3aecccb5e2de",
+   "size": 123960,
+   "sourceUrl": "https://files.pythonhosted.org/packages/a9/07/02fb328b19ad9994ab8cbfa34b99d8e3620c545bdafe6176a123bdc3998b/typer-0.29.4-py3-none-any.whl",
+   "uploadTime": "2026-12-16T19:26:18.425389Z",
+   "version": "0.29.4"
+  },
+  {
+   "fileName": "typing_extensions-4.16.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (A2)",
+    "derived": false,
+    "expression": "PSF-2.0",
+    "files": [
+     {
+      "member": "typing_extensions-4.16.0.dist-info/licenses/LICENSE",
+      "sha256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
+      "size": 13936
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "typing-extensions",
+   "plannedMirrorObject": "sha256/481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+   "purl": "pkg:pypi/typing-extensions@4.16.0",
+   "requires": [],
+   "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+   "size": 45571,
+   "sourceUrl": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+   "uploadTime": "2026-07-02T08:40:04.659120Z",
+   "version": "4.16.0"
+  },
+  {
+   "fileName": "typing_inspection-0.4.5-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T35)",
+    "derived": false,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "typing_inspection-0.4.5.dist-info/licenses/LICENSE",
+      "sha256": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3",
+      "size": 1090
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "typing-inspection",
+   "plannedMirrorObject": "sha256/bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+   "purl": "pkg:pypi/typing-inspection@0.4.5",
+   "requires": [
+    {
+     "met": true,
+     "package": "typing-extensions",
+     "pinned": "4.16.0",
+     "requirement": "typing-extensions>=4.15.0"
+    }
+   ],
+   "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+   "size": 14874,
+   "sourceUrl": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+   "uploadTime": "2026-11-04T14:13:22.616254Z",
+   "version": "0.4.5"
+  },
+  {
+   "fileName": "urllib3-2.8.1-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (A9) and the sweep of 2026-12-24 from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT AND PSF-2.0 AND Apache-2.0 AND (Apache-2.0 OR BSD-3-Clause)",
+    "files": [
+     {
+      "member": "urllib3-2.8.1.dist-info/licenses/LICENSE.txt",
+      "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+      "size": 1093
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "urllib3",
+   "plannedMirrorObject": "sha256/12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435",
+   "purl": "pkg:pypi/urllib3@2.8.1",
+   "requires": [],
+   "sha256": "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435",
+   "size": 137362,
+   "sourceUrl": "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl",
+   "uploadTime": "2026-12-15T06:58:41.065839Z",
+   "version": "2.8.1"
+  },
+  {
+   "fileName": "wasabi-1.1.3-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T36) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "wasabi-1.1.3.dist-info/LICENSE",
+      "sha256": "5451063f2f9fa7ddc9541f710daebd54c3f44592caf16f6f98626c3213bec93d",
+      "size": 1079
+     }
+    ],
+    "open": [],
+    "openCount": {
+     "CODE": 0,
+     "TRACE": 0
+    }
+   },
+   "package": "wasabi",
+   "plannedMirrorObject": "sha256/f76e16e8f7e79f8c4c8be49b4024ac725713ab10cd7f19350ad18a8e3f71728c",
+   "purl": "pkg:pypi/wasabi@1.1.3",
+   "requires": [],
+   "sha256": "f76e16e8f7e79f8c4c8be49b4024ac725713ab10cd7f19350ad18a8e3f71728c",
+   "size": 27880,
+   "sourceUrl": "https://files.pythonhosted.org/packages/06/7c/34330a89da55610daa5f245ddce5aab81244321101614751e7537f125133/wasabi-1.1.3-py3-none-any.whl",
+   "uploadTime": "2024-05-31T16:56:16.699863Z",
+   "version": "1.1.3"
+  },
+  {
+   "fileName": "weasel-1.1.0-py3-none-any.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "derived by review round 2 (T37) from the wheel's own texts; METADATA says MIT",
+    "derived": true,
+    "expression": "MIT",
+    "files": [
+     {
+      "member": "weasel-1.1.0.dist-info/licenses/LICENSE",
+      "sha256": "b4e5015878be0264d7a747a305338cc23cb2d3a50d6feb73847109a7b6e97e99",
+      "size": 1083
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "87-97",
+      "member": "weasel/util/filesystem.py",
+      "source": "page: question-and-answer site",
+      "what": "based on a question-and-answer site"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 0
+    }
+   },
+   "package": "weasel",
+   "plannedMirrorObject": "sha256/032e1df5a2d017689bbf1bc8e39cb33b521ea6eabf1f4c324ed02fcd961da884",
+   "purl": "pkg:pypi/weasel@1.1.0",
+   "requires": [
+    {
+     "met": true,
+     "package": "click",
+     "pinned": "8.5.1",
+     "requirement": "click<9.0.0,>=8.0.0"
+    },
+    {
+     "met": true,
+     "package": "cloudpathlib",
+     "pinned": "0.26.0",
+     "requirement": "cloudpathlib>=0.7.0"
+    },
+    {
+     "met": true,
+     "package": "confection",
+     "pinned": "1.3.4",
+     "requirement": "confection<2.0.0,>=1.3.4"
+    },
+    {
+     "met": true,
+     "package": "httpx2",
+     "pinned": "2.18.1",
+     "requirement": "httpx2>=2.1.0"
+    },
+    {
+     "met": true,
+     "package": "packaging",
+     "pinned": "26.4",
+     "requirement": "packaging>=20.0"
+    },
+    {
+     "met": true,
+     "package": "pydantic",
+     "pinned": "2.14.4",
+     "requirement": "pydantic>=2.0.0"
+    },
+    {
+     "met": true,
+     "package": "smart-open",
+     "pinned": "10.0.5",
+     "requirement": "smart-open[http]>=5.2.1"
+    },
+    {
+     "met": true,
+     "package": "srsly",
+     "pinned": "2.5.6",
+     "requirement": "srsly>=2.4.3"
+    },
+    {
+     "met": true,
+     "package": "typer",
+     "pinned": "0.29.4",
+     "requirement": "typer>=0.3.0"
+    },
+    {
+     "met": true,
+     "package": "wasabi",
+     "pinned": "1.1.3",
+     "requirement": "wasabi>=0.9.1"
+    }
+   ],
+   "sha256": "032e1df5a2d017689bbf1bc8e39cb33b521ea6eabf1f4c324ed02fcd961da884",
+   "size": 55248,
+   "sourceUrl": "https://files.pythonhosted.org/packages/1a/33/6ef38da43061db1645f87cfaef12989b75a01f1fb7bae65d891706a36e53/weasel-1.1.0-py3-none-any.whl",
+   "uploadTime": "2026-12-09T23:26:34.063224Z",
+   "version": "1.1.0"
+  },
+  {
+   "fileName": "wrapt-2.5.2-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+   "kind": "wheel",
+   "licence": {
+    "basis": "wheel METADATA License-Expression, confirmed by review round 2 (T38)",
+    "derived": false,
+    "expression": "BSD-2-Clause",
+    "files": [
+     {
+      "member": "wrapt-2.5.2.dist-info/licenses/LICENSE",
+      "sha256": "d4f66854a24dda2f2a5282912aedebe6b18186b86284510a433d78fadcd88e5d",
+      "size": 1304
+     }
+    ],
+    "open": [
+     {
+      "class": "CODE",
+      "lines": "291-299",
+      "member": "wrapt/synchronization.py",
+      "source": "asgiref",
+      "what": "mirrors a check in asgiref"
+     },
+     {
+      "class": "TRACE",
+      "lines": "1-6",
+      "member": "wrapt/arguments.py",
+      "source": "see what",
+      "what": "new code for Python's removed inspect.formatargspec"
+     }
+    ],
+    "openCount": {
+     "CODE": 1,
+     "TRACE": 1
+    }
+   },
+   "package": "wrapt",
+   "plannedMirrorObject": "sha256/092472b7b1494deef40dac5e9f6295013a9d51b112b5fbc4350f64dc2574e46a",
+   "purl": "pkg:pypi/wrapt@2.5.2",
+   "requires": [],
+   "sha256": "092472b7b1494deef40dac5e9f6295013a9d51b112b5fbc4350f64dc2574e46a",
+   "size": 250614,
+   "sourceUrl": "https://files.pythonhosted.org/packages/dd/26/a6caa9a84ef5db4a273787949cea7ab51f6001d2548768af4c8e3c49debd/wrapt-2.5.2-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+   "uploadTime": "2026-10-29T23:04:47.735360Z",
+   "version": "2.5.2"
+  }
+ ],
+ "closureBasis": "each wheel's own METADATA Requires-Dist, evaluated for CPython 3.12.14 on Linux x86_64",
+ "dossier": "TRUST-SAFE-ADOPT-PINS-001",
+ "evidenceState": "PACKET_PUBLISHED",
+ "licenceConditions": "NOTICE.md",
+ "mirror": {
+  "due": "with the packet that installs the files",
+  "state": "NOT_DONE"
+ },
+ "moduleId": "planeon.presidio",
+ "networkCapable": [
+  "anyio",
+  "certifi",
+  "cloudpathlib",
+  "httpcore2",
+  "httpx2",
+  "numpy",
+  "presidio-analyzer",
+  "pygments",
+  "requests",
+  "setuptools",
+  "smart-open",
+  "spacy",
+  "spacy-legacy",
+  "spacy-loggers",
+  "tldextract",
+  "tqdm",
+  "truststore",
+  "urllib3",
+  "weasel"
+ ],
+ "networkCapableBasis": "at least these: a text search of every Python member for socket, HTTP and client-package imports; a call made in another way is not seen. certifi opens nothing itself: it gives the trust anchors. Found by the same search and left out: click and typer (they ask the user's browser to open a page), filelock (the host's name), typing-extensions (a type), requests-file (local files)",
+ "notAdopted": [
+  "presidio-anonymizer (masking stays with TRUST-002)"
+ ],
+ "pinnedAt": "2026-12-23T19:27:00Z",
+ "platform": "linux/amd64",
+ "python": "CPython 3.12.14; wheels only; highest glibc needed 2.27",
+ "quarantine": {
+  "decisionRef": "OQ-6 (owner, 2026-11-20): 7 days, security exemption",
+  "exemption": {
+   "kind": "SECURITY_UPDATE",
+   "used": false
+  },
+  "minimumDays": 7,
+  "policyItem": "SUPPLY-QUARANTINE-001",
+  "source": "OWNER_DECISION"
+ },
+ "requiredNotIncluded": [
+  {
+   "kind": "machine-learning-model",
+   "name": "en_core_web_lg",
+   "reason": "The analyzer's default configuration loads this model. It is not pinned here: its publisher gives no digest, and its training sources list a licensed corpus (OntoNotes 5). This record does not say that the model may be used, shipped or loaded.",
+   "version": "3.8.0"
+  }
+ ],
+ "role": "BASELINE",
+ "selectable": false,
+ "signatures": "not verified; no signature was read. A later packet that ships the files verifies them.",
+ "version": "2.2.366"
+}
