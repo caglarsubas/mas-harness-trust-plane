@@ -145,5 +145,12 @@ class EngineBundleTests(unittest.TestCase):
 PINNED_V1 = "671a32b935bd8b38f32ab935f29abc4fa0ec003e8b9567f6594a6a5344e887b7"
 
 
+class DeepDataTests(unittest.TestCase):
+    def test_data_nested_beyond_the_reader_gets_no_bundle(self):
+        deep = b'{"a":' + b"[" * 60000 + b"]" * 60000 + b"}"
+        with self.assertRaisesRegex(EngineBundleError, "data.json"):
+            pack_engine_bundle("sha256:" + "a" * 64, deep, [("a.rego", b"package a\n")])
+
+
 if __name__ == "__main__":
     unittest.main()

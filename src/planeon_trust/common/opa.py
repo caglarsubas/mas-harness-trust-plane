@@ -188,5 +188,5 @@ class OpaClient:
             return OpaDecision(allowed, reason, tuple(obligations), ttl)
         except OpaDenied:
             raise
-        except (CanonicalError, JsonContractError, OSError, TimeoutError, http.client.HTTPException, ValueError, TypeError) as exc:
+        except (CanonicalError, JsonContractError, OSError, TimeoutError, http.client.HTTPException, OverflowError, ValueError, TypeError) as exc:
             raise OpaDenied("OPA_UNAVAILABLE") from exc

@@ -27,7 +27,7 @@ def load_json_bytes(data: bytes, *, maximum: int = 65536) -> Any:
         raise JsonContractError("JSON input size is invalid")
     try:
         value = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object)
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise JsonContractError("JSON input is malformed") from exc
     return value
 

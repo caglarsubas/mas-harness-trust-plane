@@ -69,6 +69,20 @@ class ContractRowTests(unittest.TestCase):
             with self.subTest(body=body[-10:]):
                 self.assertEqual(self.ask(ScriptedEngine(body)), "OPA_UNAVAILABLE")
 
+    def test_a_reply_that_breaks_its_reader_is_an_outage(self):
+        head = b"HTTP/1.1 200 OK\r\n"
+        for name, raw in {
+            "deep lists": head + b"\r\n" + b"[" * 30000 + b"]" * 30000,
+            "endless chunk size": head + b"Transfer-Encoding: chunked\r\n\r\n" + b"f" * 40 + b"\r\n{}\r\n0\r\n\r\n",
+            "endless length": head + b"Content-Length: " + b"9" * 40 + b"\r\n\r\n{}",
+        }.items():
+            engine = ScriptedEngine()
+            engine.raw = raw
+            with self.subTest(name=name, through="evaluate"):
+                self.assertEqual(self.ask(engine), "OPA_UNAVAILABLE")
+            with self.subTest(name=name, through="ready"), engine.installed():
+                self.assertFalse(OpaClient().ready(organization_id="acme.one", policy_digest=ACTIVE))
+
     def test_result_that_is_no_object_has_none_of_its_members(self):
         for result in (True, None, "ALLOW", 1, [ALLOW]):
             with self.subTest(result=result):
