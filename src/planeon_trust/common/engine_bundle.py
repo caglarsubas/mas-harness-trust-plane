@@ -73,16 +73,7 @@ def _require_data(data: bytes) -> None:
         raise EngineBundleError("data.json must be an object without the member planeon")
 
 
-def pack_engine_bundle(policy_digest: str, data: bytes, modules: list[tuple[str, bytes]]) -> bytes:
-    """The bundle's one form, with every check but the signature: build_engine_bundle does that one."""
-    paths = [path for path, _ in modules]
-    if not paths or paths != sorted(set(paths)):
-        raise EngineBundleError("policy files must be listed once each, in ascending order")
-    for path, body in modules:
-        _require_module(path, body)
-    _require_data(data)
-    manifest = {"revision": policy_digest, "rego_version": 1, "roots": [""]}
-    content = [(".manifest", canonical_json(manifest)), ("data.json", data), *modules]
+def _archive(content: list[tuple[str, bytes]]) -> bytes:
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as archive:
         for name, body in content:
@@ -93,6 +84,18 @@ def pack_engine_bundle(policy_digest: str, data: bytes, modules: list[tuple[str,
             except ValueError as exc:
                 raise EngineBundleError(f"policy path does not fit the bundle: {name}") from exc
     return _stored_gzip(stream.getvalue())
+
+
+def pack_engine_bundle(policy_digest: str, data: bytes, modules: list[tuple[str, bytes]]) -> bytes:
+    """The bundle's one form, with every check but the signature: build_engine_bundle does that one."""
+    paths = [path for path, _ in modules]
+    if not paths or paths != sorted(set(paths)):
+        raise EngineBundleError("policy files must be listed once each, in ascending order")
+    for path, body in modules:
+        _require_module(path, body)
+    _require_data(data)
+    manifest = {"revision": policy_digest, "rego_version": 1, "roots": [""]}
+    return _archive([(".manifest", canonical_json(manifest)), ("data.json", data), *modules])
 
 
 def build_engine_bundle(artifact_path: Path, keyset_path: Path, *, now: datetime) -> tuple[VerifiedPolicy, bytes]:

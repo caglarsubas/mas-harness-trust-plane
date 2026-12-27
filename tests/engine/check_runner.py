@@ -8,16 +8,21 @@ from __future__ import annotations
 
 import ast
 import base64
+import dataclasses
 import json
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from planeon_trust.common import opa
 from planeon_trust.common.opa import OpaClient, OpaDenied
-from tests.engine import run_opa_engine as runner
+from tests.engine import made_up_set, run_opa_engine as runner, vectors
+from tests.engine.case_run import run_set
 
 
 DENY = {"allowed": False, "reasonCode": "DEFAULT_DENY", "obligations": [], "ttlSeconds": 0}
@@ -26,8 +31,8 @@ STUB = [sys.executable, "-B", str(Path(__file__).resolve().parent / "stub_engine
 MODULE = (("policy.rego", b"package planeon.authz\n"),)
 
 
-def policy(**answers: object) -> runner.TestPolicy:
-    return runner.TestPolicy(json.dumps({"stub": {"default": DENY, **answers}}).encode(), MODULE)
+def policy(**answers: object) -> vectors.Policy:
+    return vectors.Policy(MODULE, json.dumps({"stub": {"default": DENY, **answers}}).encode())
 
 
 def question(action: str) -> dict[str, object]:
@@ -73,14 +78,15 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(self.session.ask(question("view"), slow.digest)["allowed"])
 
     def test_calls_to_the_outside_are_counted_with_a_control(self) -> None:
-        counter = runner.CallCounter()
+        counter = runner.LeaveCounter()
         self.addCleanup(counter.close)
         self.engine.start(policy(), without=("--skip-version-check",), environment=counter.environment())
         self.engine.stop()
-        self.assertEqual(counter.targets, ["http://version.example.test/"])
+        self.assertEqual(counter.proxy.targets, ["http://version.example.test/"])
+        self.assertEqual(counter.count(), 1)
         self.engine.start(policy(), environment=counter.environment())
         self.engine.stop()
-        self.assertEqual(len(counter.targets), 1)
+        self.assertEqual(counter.count(), 1)
 
     def test_engine_gets_the_chart_start_line_and_a_bare_environment(self) -> None:
         self.engine.start(policy())
@@ -100,9 +106,9 @@ class RunnerTests(unittest.TestCase):
 
     def test_closed_doors_report_a_status(self) -> None:
         self.engine.start(policy())
-        self.assertEqual(runner.raw_request("PUT", "/v1/data/planeon", b"{}"), 400)
+        self.assertEqual(runner.raw_request("PUT", "/v1/data/planeon", b"{}")[0], 400)
         self.engine.stop()
-        self.assertEqual(runner.raw_request("PUT", "/v1/data/planeon", b"{}"), 0)
+        self.assertEqual(runner.raw_request("PUT", "/v1/data/planeon", b"{}"), (0, b""))
 
     def test_record_replays_without_an_engine(self) -> None:
         only = policy(view=ALLOW)
@@ -118,6 +124,79 @@ class RunnerTests(unittest.TestCase):
             OpaClient(transport=lambda body, _: runner.replay(failed, body)).evaluate(question("view"), policy_digest=only.digest)
         with self.assertRaises(runner.RunRefused):
             OpaClient(transport=lambda body, _: runner.replay(answered, body)).evaluate(question("edit"), policy_digest=only.digest)
+
+
+class MadeUpSetTests(unittest.TestCase):
+    """The whole path from a sealed set to its verdicts, with a set and a program that are both made up."""
+
+    def play(self, only=None, change=None):
+        runner.require_isolated()
+        with tempfile.TemporaryDirectory() as folder:
+            seal = made_up_set.write_set(Path(folder), change)
+            found = vectors.load_set(Path(folder), seal, runner.chart_start_line("<bundle>"))
+        if only is not None:
+            found = dataclasses.replace(found, cases=tuple(case for case in found.cases if case.id in only))
+        return {entry["id"]: entry for entry in run_set(found, STUB, window=1.5)}
+
+    def test_every_case_passes(self) -> None:
+        results = self.play()
+        self.assertEqual(len(results), 40)
+        self.assertEqual({name: entry for name, entry in results.items() if entry["verdict"] != "PASSED" or entry["finerFailed"]}, {})
+        json.dumps(list(results.values()))
+
+    def test_wrong_expectations_are_found(self) -> None:
+        def spoil(files, cases):
+            named = {case["id"]: case["expect"] for case in cases}
+            named["ANS-01"][3]["value"] = 2
+            named["ANS-04"][0]["value"] = {"decision": {**DENY, "reasonCode": "OTHER"}}
+            named["BND-01"][1]["value"] = "OPA_UNAVAILABLE"
+            named["BND-04"][0]["value"] = {"bundles": 1}
+            named["DOR-01"][0]["value"]["status"] = 200
+            named["NET-05"][0]["value"] = 0
+
+        results = self.play({"ANS-01", "ANS-04", "BND-01", "BND-04", "DOR-01", "NET-04", "NET-05"}, spoil)
+        self.assertEqual({name: entry["verdict"] for name, entry in results.items()}, {
+            "ANS-01": "FAILED", "ANS-04": "FAILED", "BND-01": "PASSED", "BND-04": "VOID", "DOR-01": "VOID", "NET-04": "VOID", "NET-05": "FAILED",
+        })
+        self.assertEqual(results["BND-01"]["finerFailed"], ["outcome, name"])
+
+    def test_a_faulty_adapter_is_found(self) -> None:
+        with mock.patch.object(opa, "_require_active_policy", lambda *_: None):
+            results = self.play({"ANS-01", "BND-01", "BND-02", "BND-04", "BND-06"})
+        self.assertEqual({name for name, entry in results.items() if entry["verdict"] == "FAILED"}, {"BND-01", "BND-02", "BND-04", "BND-06"})
+        with mock.patch.object(OpaClient, "ready", lambda *_, **__: True):
+            results = self.play({"RDY-01", "RDY-02", "RDY-03"})
+        self.assertEqual({name for name, entry in results.items() if entry["verdict"] == "FAILED"}, {"RDY-02", "RDY-03"})
+
+    def test_a_refusal_that_never_reached_the_engine_is_void(self) -> None:
+        def refuse(*_args, **_kwargs):
+            raise ConnectionRefusedError()
+
+        with mock.patch.object(runner._CountedSockets, "create_connection", refuse):
+            results = self.play({"BND-01", "OUT-05"})
+        self.assertEqual({name: entry["verdict"] for name, entry in results.items()}, {"BND-01": "VOID", "OUT-05": "PASSED"})
+
+    def test_only_the_question_that_is_counted_may_stay_away(self) -> None:
+        def spoil(files, cases):
+            expect = next(case for case in cases if case["id"] == "OUT-01")["expect"]
+            next(line for line in expect if line["at"].startswith("connections"))["value"] = 0
+
+        shipped, calls = runner._CountedSockets.create_connection, []
+
+        def second_fails(self, *args, **kwargs):
+            calls.append(args)
+            if len(calls) == 2:
+                raise ConnectionRefusedError()
+            return shipped(self, *args, **kwargs)
+
+        with mock.patch.object(runner._CountedSockets, "create_connection", second_fails):
+            results = self.play({"OUT-01"}, spoil)
+        self.assertIn("a refusal whose question did not reach the engine", results["OUT-01"]["void"])
+
+    def test_an_engine_that_does_not_start_is_void(self) -> None:
+        results = self.play({"ANS-01", "DOR-11"}, lambda files, cases: files.update({"policies/answers-v1/data.json": b"{}\n"}) or files.pop("policy-digests.json") and files.update({"policy-digests.json": b"{}"}))
+        self.assertEqual(results["ANS-01"]["verdict"], "VOID")
+        self.assertIn("KeyError", results["ANS-01"]["log"])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
     "tests.foundation.test_opa_engine",
+    "tests.foundation.test_opa_contract_rows",
+    "tests.foundation.test_engine_vectors",
     "tests.foundation.test_engine_bundle",
     "tests.foundation.test_engine_record",
     "tests.foundation.test_identity",
