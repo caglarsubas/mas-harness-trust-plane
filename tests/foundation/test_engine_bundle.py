@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import gzip
+import hashlib
+import io
+import json
+import shutil
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from planeon_trust.common.engine_bundle import EngineBundleError, build_engine_bundle, main, pack_engine_bundle, write_engine_bundle
+from planeon_trust.common.policy import PolicyDenied
+
+from tests.foundation.support import FIXTURES, NOW, document
+
+
+KEYSET = FIXTURES / "policy-keyset.json"
+
+
+def members(data: bytes) -> dict[str, bytes]:
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        return {item.name: archive.extractfile(item).read() for item in archive.getmembers()}
+
+
+class EngineBundleTests(unittest.TestCase):
+    """F3: the engine gets the verified policy and nothing else."""
+
+    def copy(self, directory: str) -> Path:
+        root = Path(directory) / "policy"
+        shutil.copytree(FIXTURES / "v1", root)
+        return root
+
+    def test_bundle_holds_exactly_the_verified_policy(self):
+        for version in ("v1", "v2"):
+            with self.subTest(version=version):
+                root = FIXTURES / version
+                policy, data = build_engine_bundle(root / "policy-artifact.json", KEYSET, now=NOW)
+                content = members(data)
+                self.assertEqual(sorted(content), [".manifest", "data.json", "policy.rego"])
+                self.assertEqual(content["policy.rego"], (root / "policy.rego").read_bytes())
+                self.assertEqual(content["data.json"], (root / "data.json").read_bytes())
+                digest = document(root / "policy-artifact.json")["payload"]["policyDigest"]
+                self.assertEqual(policy.policy_digest, digest)
+                self.assertEqual(json.loads(content[".manifest"]), {"revision": digest, "rego_version": 1, "roots": [""]})
+
+    def test_same_policy_gives_the_same_bytes(self):
+        path = FIXTURES / "v1" / "policy-artifact.json"
+        first = build_engine_bundle(path, KEYSET, now=NOW)[1]
+        with tempfile.TemporaryDirectory() as directory:
+            second = build_engine_bundle(self.copy(directory) / "policy-artifact.json", KEYSET, now=NOW)[1]
+        self.assertEqual(first, second)
+        self.assertEqual(hashlib.sha256(first).hexdigest(), PINNED_V1)
+        self.assertEqual(first[:10], b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff")
+        with tarfile.open(fileobj=io.BytesIO(gzip.decompress(first))) as archive:
+            for item in archive.getmembers():
+                self.assertEqual((item.mtime, item.uid, item.gid, item.uname, item.gname, item.mode), (0, 0, 0, "", "", 0o444))
+                self.assertTrue(item.isreg())
+
+    def test_unverified_or_changed_policy_gives_no_bundle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.copy(directory)
+            (root / "policy.rego").write_bytes((root / "policy.rego").read_bytes() + b"\n")
+            with self.assertRaisesRegex(PolicyDenied, "MODULE_DIGEST_MISMATCH"):
+                build_engine_bundle(root / "policy-artifact.json", KEYSET, now=NOW)
+
+    def test_file_changed_after_the_check_is_caught(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.copy(directory)
+            from planeon_trust.common import engine_bundle
+
+            verify = engine_bundle.verify_policy_artifact
+
+            def verify_then_change(*args, **kwargs):
+                policy = verify(*args, **kwargs)
+                (root / "data.json").write_bytes(b'{"version":9}')
+                return policy
+
+            with mock.patch.object(engine_bundle, "verify_policy_artifact", verify_then_change):
+                with self.assertRaisesRegex(EngineBundleError, "changed after verification"):
+                    build_engine_bundle(root / "policy-artifact.json", KEYSET, now=NOW)
+
+    def test_policy_that_reaches_out_gives_no_bundle(self):
+        digest = "sha256:" + "0" * 64
+        for line in (
+            'x := http.send({"method": "get", "url": "http://127.0.0.1:8080"})',
+            'x := http["send"]({})',
+            "x := net.lookup_ip_addr(input.resource.id)",
+            "x := opa.runtime().env",
+            "x := http .send({})",
+            "x := true with data.f as http.send",
+            "# http.send in a comment",
+            "x := json.match_schema({}, input.attributes)",
+            "x := json.verify_schema({})",
+        ):
+            with self.subTest(line=line), self.assertRaisesRegex(EngineBundleError, "lib/reach.rego"):
+                pack_engine_bundle(digest, b"{}", [("lib/reach.rego", b"package lib\n" + line.encode())])
+        for line in ('x := "http://example.test"', "network := 1", "https_only := true", "x := data.internet.on", "import rego.v1"):
+            with self.subTest(line=line):
+                pack_engine_bundle(digest, b"{}", [("lib/fine.rego", b"package lib\n" + line.encode())])
+        with self.assertRaisesRegex(EngineBundleError, "lib/bytes.rego"):
+            pack_engine_bundle(digest, b"{}", [("lib/bytes.rego", b"package lib\n\xff")])
+
+    def test_paths_and_data_have_one_form(self):
+        digest = "sha256:" + "0" * 64
+        module = b"package planeon.authz\n"
+        for modules in ([], [("b.rego", module), ("a.rego", module)], [("a.rego", module), ("a.rego", module)], [("a/.b.rego", module)], [("../a.rego", module)], [("a.json", module)], [("a.rego", b"")]):
+            with self.subTest(paths=[path for path, _ in modules]), self.assertRaises(EngineBundleError):
+                pack_engine_bundle(digest, b"{}", modules)
+        for data in (b"", b"[]", b"1", b"{", b'{"planeon":{}}', b'{"a":1,"a":2}', b'{"a":"' + b"x" * 262144 + b'"}'):
+            with self.subTest(data=data[:20]), self.assertRaisesRegex(EngineBundleError, "data.json"):
+                pack_engine_bundle(digest, data, [("a.rego", module)])
+
+    def test_long_content_survives_the_stored_form(self):
+        from planeon_trust.common.engine_bundle import _stored_gzip
+
+        for size in (0, 1, 65535, 65536, 200000):
+            data = bytes(index % 251 for index in range(size))
+            with self.subTest(size=size):
+                self.assertEqual(gzip.decompress(_stored_gzip(data)), data)
+
+    def test_writer_never_replaces_a_file(self):
+        path = FIXTURES / "v1" / "policy-artifact.json"
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "bundle.tar.gz"
+            write_engine_bundle(path, KEYSET, target, now=NOW)
+            before = target.read_bytes()
+            with self.assertRaises(FileExistsError):
+                write_engine_bundle(path, KEYSET, target, now=NOW)
+            self.assertEqual(target.read_bytes(), before)
+
+    def test_command_reports_revision_and_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "bundle.tar.gz"
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                status = main(["--artifact", str(FIXTURES / "v1" / "policy-artifact.json"), "--keyset", str(KEYSET), "--out", str(target)], now=NOW)
+            self.assertEqual(status, 0)
+            report = json.loads(output.getvalue())
+            self.assertEqual(report["bundleDigest"], "sha256:" + hashlib.sha256(target.read_bytes()).hexdigest())
+            self.assertEqual(report["revision"], document(FIXTURES / "v1" / "policy-artifact.json")["payload"]["policyDigest"])
+
+
+PINNED_V1 = "671a32b935bd8b38f32ab935f29abc4fa0ec003e8b9567f6594a6a5344e887b7"
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,8 +11,8 @@
       "properties": {"enabled": {"type": "boolean"}, "image": {"$ref": "#/$defs/optionalImage"}}
     },
     "existingSecrets": {
-      "type": "object", "additionalProperties": false, "required": ["trustMaterial", "database"],
-      "properties": {"trustMaterial": {"$ref": "#/$defs/name"}, "database": {"$ref": "#/$defs/name"}}
+      "type": "object", "additionalProperties": false, "required": ["trustMaterial", "database", "engineBundle"],
+      "properties": {"trustMaterial": {"$ref": "#/$defs/name"}, "database": {"$ref": "#/$defs/name"}, "engineBundle": {"$ref": "#/$defs/optionalName"}}
     },
     "service": {"type": "object", "additionalProperties": false, "required": ["port"], "properties": {"port": {"type": "integer", "minimum": 1024, "maximum": 65535}}},
     "resources": {
@@ -33,6 +33,7 @@
   },
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$", "minLength": 1, "maxLength": 63},
+    "optionalName": {"type": "string", "pattern": "^(?:[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)?$", "maxLength": 63},
     "repository": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]+$"},
     "digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
     "image": {"type": "object", "additionalProperties": false, "required": ["repository", "digest", "pullPolicy"], "properties": {"repository": {"$ref": "#/$defs/repository"}, "digest": {"$ref": "#/$defs/digest"}, "pullPolicy": {"enum": ["IfNotPresent", "Never"]}}},

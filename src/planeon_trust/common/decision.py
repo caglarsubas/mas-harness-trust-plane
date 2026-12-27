@@ -89,10 +89,10 @@ class DecisionService:
 
     def ready(self, *, organization_id: str, now: datetime) -> bool:
         try:
-            self.policies.active(organization_id, now=now)
+            policy = self.policies.active(organization_id, now=now)
         except (PolicyDenied, ValueError):
             return False
-        return self.opa.ready()
+        return self.opa.ready(organization_id=organization_id, policy_digest=policy.policy_digest)
 
     def decide(self, bearer_token: object, raw_request: object, *, now: datetime) -> dict[str, object]:
         current = require_now(now)
@@ -125,7 +125,8 @@ class DecisionService:
                         "attributes": request["attributes"],
                         "mutation": request["mutation"],
                         "policyDigest": policy.policy_digest,
-                    }
+                    },
+                    policy_digest=policy.policy_digest,
                 )
                 if outcome.allowed and request["mutation"] is False:
                     self.cache.put(
