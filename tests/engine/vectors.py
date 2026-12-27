@@ -190,6 +190,7 @@ class Policy:
 class Case:
     raw: Mapping[str, Any]
     steps: tuple[Step, ...]
+    started: str | None = None
 
     def __getattr__(self, name: str) -> Any:
         return self.raw[name]
@@ -306,6 +307,12 @@ class _Reader:
             known = self.policies.get(str(raw[member]))
             if used and (known is None or (known.data is None and raw["start"] != "MAKER")):
                 note(f"{member} names no usable policy")
+        started = None
+        first = read_step(raw["steps"][0]) if isinstance(raw.get("steps"), list) and raw["steps"] else None
+        if first is not None and first.does("first") and "policy" in first.words:  # that sentence decides, not the two members
+            started = f"step 1 decides: {first.words['policy']}; the case says policy {raw['policy']}, activePolicy {raw['activePolicy']}"
+            if getattr(self.policies.get(first.words["policy"]), "data", None) is not None:
+                raw["policy"] = raw["activePolicy"] = first.words["policy"]
         if raw["start"] == "S3" and [path for path, _ in getattr(self.policies.get(raw["policy"]), "modules", ())] != ["policy.rego"]:
             note("start S3 takes a policy of one file")
         asks = raw["through"] in {"adapter", "service"}
@@ -331,7 +338,7 @@ class _Reader:
         steps = self.steps(name, raw)
         self.write(name, raw, steps)
         self.lines(name, raw, steps)
-        return Case(raw, steps)
+        return Case(raw, steps, started)
 
     def steps(self, name: str, raw: Mapping[str, Any]) -> tuple[Step, ...]:
         steps: list[Step] = []

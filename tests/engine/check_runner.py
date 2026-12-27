@@ -8,8 +8,12 @@ from __future__ import annotations
 
 import ast
 import base64
+import contextlib
 import dataclasses
+import hashlib
+import io
 import json
+import platform
 import sys
 import tempfile
 import time
@@ -143,6 +147,24 @@ class MadeUpSetTests(unittest.TestCase):
         self.assertEqual(len(results), 40)
         self.assertEqual({name: entry for name, entry in results.items() if entry["verdict"] != "PASSED" or entry["finerFailed"]}, {})
         json.dumps(list(results.values()))
+
+    def test_the_record_names_the_start_of_step_1(self) -> None:
+        results = self.play({"BND-08", "OUT-06"})
+        self.assertEqual(results["BND-08"]["started"], "step 1 decides: answers-v2; the case says policy answers-v1, activePolicy answers-v1")
+        self.assertNotIn("started", results["OUT-06"])
+
+    def test_the_digests_come_before_the_first_start(self) -> None:
+        seen: list[str] = []
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+            seal, program = made_up_set.write_set(Path(folder)), Path(STUB[-1])
+            digest = hashlib.sha256(program.read_bytes()).hexdigest()
+            here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
+            with tempfile.TemporaryDirectory() as other, mock.patch.dict(runner.ENGINES, {digest: (here, "test")}), \
+                    mock.patch("tests.engine.case_run.run_set", side_effect=lambda *_: seen.append(out.getvalue()) or []):
+                self.assertEqual(runner.main(["run", folder, "--seal", seal, "--engine", str(program), "--out", str(Path(other) / "record.json")]), 0)
+        shown = json.loads(seen[0])
+        self.assertEqual((shown["set"], shown["engine"]), (seal, digest))
+        self.assertEqual(len(shown["adapter"]), 4)
 
     def test_wrong_expectations_are_found(self) -> None:
         def spoil(files, cases):

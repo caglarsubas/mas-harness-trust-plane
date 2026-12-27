@@ -8,6 +8,8 @@ The start line is read from the chart, so the engine runs here as it would run i
 
 `check SET --seal DIGEST` starts nothing. It says whether every word of the set is understood and prints
 counts, case ids and unknown words only.
+`digests SET --seal DIGEST [--engine FILE]` starts nothing either. It prints one line: the digests of the set, of the
+four adapter files and of the engine file. `run` prints the same line before its first start.
 """
 
 from __future__ import annotations
@@ -66,6 +68,12 @@ def require_isolated() -> None:
                 return
             raise RunRefused(f"isolation cannot be shown: {exc}") from exc
     raise RunRefused("this process can reach more than loopback")
+
+
+ADAPTER = (
+    "src/planeon_trust/common/opa.py", "src/planeon_trust/common/decision.py", "src/planeon_trust/common/engine_bundle.py",
+    "deploy/helm/policy-decision/templates/deployment.yaml",
+)
 
 
 def require_known_engine(program: Path) -> tuple[str, str, str]:
@@ -371,6 +379,16 @@ def check(root: Path, seal: str) -> int:
     return 0
 
 
+def digests(found: vectors.VectorSet, engine: str | None) -> dict[str, Any]:
+    return {"set": found.seal, "adapter": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in ADAPTER}, "engine": engine}
+
+
+def show_digests(root: Path, seal: str, program: Path | None) -> int:
+    engine = require_known_engine(program)[0] if program is not None else None
+    print(json.dumps(digests(vectors.load_set(root, seal, chart_start_line("<bundle>")), engine)))
+    return 0
+
+
 def run(root: Path, seal: str, program: Path, out: Path) -> int:
     from tests.engine.case_run import run_set
 
@@ -382,13 +400,12 @@ def run(root: Path, seal: str, program: Path, out: Path) -> int:
     if out.exists():
         raise RunRefused("the record exists already")
     found = vectors.load_set(root, seal, chart_start_line("<bundle>"))
+    before = digests(found, digest)
+    print(json.dumps(before), flush=True)
     results = run_set(found, [str(program.resolve())])
     record: dict[str, Any] = {
         "engine": {"sha256": digest, "platform": wanted, "use": use}, "vectors": vectors.summary(found),
-        "adapter": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
-            "src/planeon_trust/common/opa.py", "src/planeon_trust/common/decision.py", "src/planeon_trust/common/engine_bundle.py",
-            "deploy/helm/policy-decision/templates/deployment.yaml",
-        )},
+        "adapter": before["adapter"],
         "startLine": chart_start_line("<bundle>"), "cases": results,
     }
     out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -407,17 +424,21 @@ def verdicts(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a sealed vector set, or run it against a pinned policy engine.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "run"):
+    for name in ("check", "digests", "run"):
         command = commands.add_parser(name)
         command.add_argument("set", type=Path)
         command.add_argument("--seal", required=True, help="the first 8 to 64 hex signs of the digest of SHA256SUMS")
         if name == "run":
             command.add_argument("--engine", type=Path, required=True)
             command.add_argument("--out", type=Path, required=True)
+        if name == "digests":
+            command.add_argument("--engine", type=Path)
     options = parser.parse_args(arguments)
     if options.command == "check":
         return check(options.set, options.seal)
     try:
+        if options.command == "digests":
+            return show_digests(options.set, options.seal, options.engine)
         return run(options.set, options.seal, options.engine, options.out)
     except (RunRefused, vectors.SetRefused) as exc:
         print(f"run refused: {exc}", file=sys.stderr)

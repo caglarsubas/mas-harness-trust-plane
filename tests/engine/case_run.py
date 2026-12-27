@@ -338,7 +338,7 @@ class CaseRun:
             for listener in listeners:
                 listener.close()
         result = vectors.judge(case, self.measured, self.voids)
-        return {**result, "measured": self.shown(), "exchanges": self.session.record if self.session else [], **({"log": log} if log else {})}
+        return {**result, **({"started": case.started} if case.started else {}), "measured": self.shown(), "exchanges": self.session.record if self.session else [], **({"log": log} if log else {})}
 
     def reply(self, name: str) -> bytes:
         reply = json.loads(self.set.filled(name, self.case.activePolicy))

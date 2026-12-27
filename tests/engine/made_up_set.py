@@ -112,7 +112,7 @@ def _cases(digests: dict[str, str]) -> list[dict[str, Any]]:
     add("BND-07", "service", "S1", {"step 1": allow, "step 3": deny}, steps=[
         "Active policy and engine: answers-v1. Ask.", "Activate answers-v2; the engine is replaced by one with answers-v2.",
         "Ask the same again, within 30 s of step 1."])
-    add("BND-08", "service", "S1", {"step 1": deny, "step 3": allow}, policy="answers-v2", steps=[
+    add("BND-08", "service", "S1", {"step 1": deny, "step 3": allow}, policy="answers-v1", steps=[  # the members name the policy after the change
         "Active policy and engine: answers-v2. Ask.", "Roll back to answers-v1; the engine is replaced by one with answers-v1.",
         "Ask the same again, within 30 s of step 1."])
     add("BND-13", "service", "S1", {"step 1": allow, "step 3": REFUSED, "step 3, name": "POLICY_UNAVAILABLE"}, steps=[

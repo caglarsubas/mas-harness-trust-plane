@@ -1,6 +1,7 @@
 """The loader of the sealed vectors: it refuses what it does not know and never shows what a set expects. No engine, no socket."""
 
 import contextlib
+import hashlib
 import io
 import json
 import tempfile
@@ -91,7 +92,11 @@ class LoaderTests(SetCase):
             ("looks back", on("OUT-06", steps=["Ask the same again."])),
             ("no running question", on("OUT-02", steps=["Kill the engine.", "After 0.2 s kill the engine (SIGKILL)."])),
             ("needs the service", on("OUT-06", steps=["Ask.", "Revoke answers-v1; the engine stays."])),
-            ("own start", on("BND-07", steps=["Active policy and engine: answers-v2. Ask."])),
+            ("own start", on("BND-07", steps=["Active policy and engine: answers-v1. Ask.", "Active policy and engine: answers-v1."])),
+            ("own start", on("BND-05", steps=["Engine with manifests/bare.json. Ask."])),
+            ("no usable policy", on("BND-08", steps=["Active policy and engine: answers-v9. Ask."])),
+            ("policy names no usable policy", on("BND-08", policy="policies/answers-v9")),
+            ("activePolicy names no usable policy", on("BND-08", activePolicy="policies/no-data")),
             ("unknown members: speed", on("ANS-01", speed=1)),
             ("unknown pair", on("ANS-01", start="S2")),
             ("unknown pair", on("ANS-01", through="client")),
@@ -131,6 +136,27 @@ class LoaderTests(SetCase):
     def test_a_policy_is_the_same_by_path_and_by_name(self):
         for case in self.load().cases:
             self.assertRegex(case.policy + " " + case.activePolicy, r"^[a-z0-9-]+ [a-z0-9-]+$")
+
+    def test_the_first_sentence_says_what_is_active(self):
+        cases = {case.id: case for case in self.load().cases}
+        self.assertEqual((cases["BND-08"].policy, cases["BND-08"].activePolicy), ("answers-v2", "answers-v2"))
+        self.assertEqual(cases["BND-08"].started, "step 1 decides: answers-v2; the case says policy answers-v1, activePolicy answers-v1")
+        self.assertEqual({name for name, case in cases.items() if case.started}, {"BND-06", "BND-07", "BND-08", "BND-13", "RDY-03"})
+
+    def test_the_digests_are_shown_and_nothing_starts(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out, \
+                mock.patch.object(runner, "Engine", side_effect=AssertionError), mock.patch.object(runner, "require_isolated", side_effect=AssertionError):
+            seal = made_up_set.write_set(Path(folder))
+            self.assertEqual(runner.main(["digests", folder, "--seal", seal[:8]]), 0)
+            shown = json.loads(out.getvalue())
+            self.assertEqual((shown["set"], shown["engine"]), (seal, None))
+            self.assertEqual(shown["adapter"], {name: hashlib.sha256((runner.ROOT / name).read_bytes()).hexdigest() for name in (
+                "src/planeon_trust/common/opa.py", "src/planeon_trust/common/decision.py", "src/planeon_trust/common/engine_bundle.py",
+                "deploy/helm/policy-decision/templates/deployment.yaml",
+            )})
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(runner.main(["digests", folder, "--seal", seal, "--engine", str(Path(folder) / "cases.json")]), 2)
+                self.assertEqual(runner.main(["digests", folder, "--seal", "0" * 8]), 2)
 
     def test_marks_come_from_the_active_policy_and_nothing_else_changes(self):
         found = self.load()
