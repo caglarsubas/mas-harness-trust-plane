@@ -9,7 +9,7 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 from unittest import mock
 
 from planeon_trust.common.cache import DecisionCache
@@ -264,13 +264,20 @@ class CaseRun:
         try:
             began = time.monotonic()
             self.engine.start_with(self.place(self.case.start, self.case.policy), environment=counter.environment())
-            time.sleep(max(0.0, self.window - (time.monotonic() - began)))
+            while self.engine.alive and not self.enough(counter.count()) and (left := began + self.window - time.monotonic()) > 0:
+                time.sleep(min(0.25, left))
             if not self.engine.alive:
                 raise CaseVoid("the engine ended by itself")
             self.measured[("leaving", 0)] = counter.count()
+            self.measured[("seconds watched", 0)] = time.monotonic() - began
         finally:
             self.engine.stop()
             counter.close()
+
+    def enough(self, count: int) -> bool:
+        """True when no later attempt can change the verdict: every line only asks for at least so many."""
+        wanted = [line["value"] for line in self.case.expect if (word := vectors.read_word(line["at"])) and word.kind == "leaving"]
+        return bool(wanted) and all(isinstance(value, dict) and count >= value["atLeast"] for value in wanted)
 
     def by_hand(self) -> None:
         """The engine's own answer to the case's question. After a kill or a change of the engine a fresh one gives it."""
@@ -359,9 +366,13 @@ class CaseRun:
         return result
 
 
-def run_set(found: vectors.VectorSet, program: Sequence[str], *, window: float = WINDOW_SECONDS) -> list[dict[str, Any]]:
+def run_set(
+    found: vectors.VectorSet, program: Sequence[str], done: Callable[[dict[str, Any]], None] = lambda entry: None, *, window: float = WINDOW_SECONDS,
+) -> list[dict[str, Any]]:
+    """Plays every case. `done` gets each finished one at once, before its control is looked at."""
     results = []
     for case in found.cases:
         with runner.new_folder() as folder:
             results.append(CaseRun(found, case, program, Path(folder), window).run())
+        done(results[-1])
     return vectors.settle(results)

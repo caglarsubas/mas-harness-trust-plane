@@ -13,9 +13,13 @@ import dataclasses
 import hashlib
 import io
 import json
+import os
 import platform
+import signal
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -219,6 +223,133 @@ class MadeUpSetTests(unittest.TestCase):
         results = self.play({"ANS-01", "DOR-11"}, lambda files, cases: files.update({"policies/answers-v1/data.json": b"{}\n"}) or files.pop("policy-digests.json") and files.update({"policy-digests.json": b"{}"}))
         self.assertEqual(results["ANS-01"]["verdict"], "VOID")
         self.assertIn("KeyError", results["ANS-01"]["log"])
+
+
+class CutRunTests(unittest.TestCase):
+    """A run that is cut off keeps the verdicts it had; a window ends early only when nothing can change any more."""
+
+    def setUp(self) -> None:
+        runner.require_isolated()
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.folder = Path(holder.name)
+        self.running = self.folder / "verdicts-running.txt"
+        self.program = self.folder / "stand-in"
+        self.program.write_text("#!/bin/sh\nexec " + " ".join(f'"{part}"' for part in STUB) + ' "$@"\n', encoding="utf-8")
+        self.program.chmod(0o700)
+        self.digest = hashlib.sha256(self.program.read_bytes()).hexdigest()
+        self.here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
+
+    def arguments(self, *only: str) -> list[str]:
+        def keep(files, cases):
+            cases[:] = [case for case in cases if not only or case["id"] in only]
+
+        (self.folder / "set").mkdir()
+        seal = made_up_set.write_set(self.folder / "set", keep)
+        return ["run", str(self.folder / "set"), "--seal", seal, "--engine", str(self.program), "--out", str(self.folder / "record.json")]
+
+    def run_here(self, run_set_instead, *only: str) -> int:
+        with mock.patch.dict(runner.ENGINES, {self.digest: (self.here, "test")}), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch("tests.engine.case_run.run_set", side_effect=run_set_instead):
+            return runner.main(self.arguments(*only))
+
+    def test_a_run_cut_in_the_middle_keeps_its_verdicts_and_says_that_it_did_not_end(self) -> None:
+        driver = self.folder / "driver.py"
+        driver.write_text(
+            f"import sys\nsys.path[:0] = {sys.path!r}\nfrom tests.engine import run_opa_engine as runner\n"
+            f"runner.ENGINES[{self.digest!r}] = ({self.here!r}, 'test')\nraise SystemExit(runner.main(sys.argv[1:]))\n", encoding="utf-8")
+        run = subprocess.Popen([sys.executable, "-B", str(driver), *self.arguments()], stdout=subprocess.DEVNULL, start_new_session=True)
+        try:
+            limit = time.monotonic() + 30
+            while time.monotonic() < limit and run.poll() is None and not (self.running.exists() and self.running.read_bytes().count(b"\n") > 5):
+                time.sleep(0.02)
+            self.assertIsNone(run.poll(), "the run ended before it could be cut")
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(run.pid, signal.SIGKILL)  # the runner and its engine at once, as at a time limit
+            run.wait(10)
+        first, *lines = self.running.read_text(encoding="ascii").splitlines()
+        self.assertEqual(first, "RUN NOT ENDED. 40 cases are planned; a case without a line below has no verdict, neither passed nor failed.")
+        self.assertTrue(4 < len(lines) < 40, len(lines))
+        self.assertEqual(lines[:5], ["ANS-01 PASSED", "ANS-02 PASSED", "ANS-03 PASSED", "ANS-04 PASSED", "ANS-05 PASSED"])
+        self.assertFalse((self.folder / "record.json").exists())
+
+    def test_a_run_that_ends_says_so_after_its_record_is_written(self) -> None:
+        seen = []
+
+        def watched(found, program, done):
+            def also(entry):
+                done(entry)
+                seen.append(self.running.read_text(encoding="ascii"))  # on the disk before the next case begins
+
+            return run_set(found, program, also, window=1.5)
+
+        self.assertEqual(self.run_here(watched, "ANS-01", "NET-04", "NET-05"), 0)
+        first = ". 3 cases are planned; a case without a line below has no verdict, neither passed nor failed.\n"
+        lines = ["ANS-01 PASSED\n", "NET-04 PASSED, counts only if NET-05 passed\n", "NET-05 PASSED\n"]
+        self.assertEqual(seen, ["RUN NOT ENDED" + first + "".join(lines[:number]) for number in (1, 2, 3)])
+        self.assertEqual(self.running.read_text(encoding="ascii"), "RUN HAS ENDED" + first + "".join(lines))
+        self.assertEqual([entry["verdict"] for entry in json.loads((self.folder / "record.json").read_text())["cases"]], ["PASSED"] * 3)
+
+    def test_an_error_in_the_middle_or_at_the_record_is_no_end(self) -> None:
+        def breaks(found, program, done):
+            done({"id": "ANS-01", "verdict": "FAILED"})
+            raise RuntimeError("made up")
+
+        with self.assertRaisesRegex(RuntimeError, "made up"):
+            self.run_here(breaks)
+        self.assertRegex(self.running.read_text(encoding="ascii"), r"\ARUN NOT ENDED\. 40 [^\n]+\nANS-01 FAILED\n\Z")
+
+    def test_a_record_that_cannot_be_written_is_no_end(self) -> None:
+        with self.assertRaises(TypeError):
+            self.run_here(lambda found, program, done: [{"id": "ANS-01", "verdict": "PASSED", "finerFailed": [], "odd": {1}}])
+        self.assertTrue(self.running.read_text(encoding="ascii").startswith("RUN NOT ENDED"))
+
+    def test_an_older_file_is_not_written_over(self) -> None:
+        self.running.write_text("older", encoding="ascii")
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(self.run_here(lambda *_: self.fail("the run began")), 2)
+        self.assertIn("exists already", said.getvalue())
+        self.assertEqual(self.running.read_text(encoding="ascii"), "older")
+
+    def window(self, name: str, change=None, window: float = 4.0):
+        with tempfile.TemporaryDirectory() as folder:
+            seal = made_up_set.write_set(Path(folder), change)
+            found = vectors.load_set(Path(folder), seal, runner.chart_start_line("<bundle>"))
+        found = dataclasses.replace(found, cases=tuple(case for case in found.cases if case.id == name))
+        began = time.monotonic()
+        entry = run_set(found, STUB, window=window)[0]
+        return entry, time.monotonic() - began
+
+    def test_the_window_ends_when_the_wanted_attempts_were_seen(self) -> None:
+        entry, seconds = self.window("NET-05")
+        self.assertEqual((entry["verdict"], entry["measured"]["leaving"]), ("PASSED", 1))
+        self.assertLess(seconds, 3.0)
+        self.assertLess(entry["measured"]["seconds watched"], 3.0)
+
+    def test_the_window_stays_whole_where_a_later_attempt_would_count(self) -> None:
+        entry, seconds = self.window("NET-04")
+        self.assertEqual(entry["measured"]["leaving"], 0)
+        self.assertGreaterEqual(entry["measured"]["seconds watched"], 4.0)
+
+        def more(files, cases):
+            next(case for case in cases if case["id"] == "NET-05")["expect"][0]["value"] = {"atLeast": 2}
+
+        entry, seconds = self.window("NET-05", more, 2.0)
+        self.assertEqual((entry["verdict"], entry["measured"]["leaving"]), ("FAILED", 1))
+        self.assertGreaterEqual(seconds, 2.0)
+
+    def test_the_window_ends_with_the_engine(self) -> None:
+        shipped = runner.Engine.start_with
+
+        def dies(engine, *args, **kwargs):
+            shipped(engine, *args, **kwargs)
+            threading.Timer(0.3, engine.process.kill).start()
+
+        with mock.patch.object(runner.Engine, "start_with", dies):
+            entry, seconds = self.window("NET-04")
+        self.assertIn("the engine ended by itself", entry["void"])
+        self.assertLess(seconds, 3.0)
 
 
 if __name__ == "__main__":

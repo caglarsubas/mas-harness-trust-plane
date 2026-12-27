@@ -10,6 +10,8 @@ The start line is read from the chart, so the engine runs here as it would run i
 counts, case ids and unknown words only.
 `digests SET --seal DIGEST [--engine FILE]` starts nothing either. It prints one line: the digests of the set, of the
 four adapter files and of the engine file. `run` prints the same line before its first start.
+`run` writes the record once, at its end. Beside it, verdicts-running.txt gets one line for each finished case at once,
+and its first line says whether the run has ended.
 """
 
 from __future__ import annotations
@@ -389,6 +391,31 @@ def show_digests(root: Path, seal: str, program: Path | None) -> int:
     return 0
 
 
+class RunningVerdicts:
+    """What is left of a run that is cut off: one line for each finished case, on the disk before the next one begins."""
+
+    NAME, OPEN, ENDED = "verdicts-running.txt", b"RUN NOT ENDED", b"RUN HAS ENDED"
+
+    def __init__(self, path: Path, cases: int) -> None:
+        self._file = open(path, "xb", buffering=0)
+        self._write(self.OPEN + f". {cases} cases are planned; a case without a line below has no verdict, neither passed nor failed.\n".encode("ascii"))
+
+    def _write(self, line: bytes) -> None:
+        self._file.write(line)
+        os.fsync(self._file.fileno())
+
+    def add(self, entry: Mapping[str, Any]) -> None:
+        control = vectors.NEEDS_CONTROL.get(entry["id"])
+        self._write(f"{entry['id']} {entry['verdict']}{f', counts only if {control} passed' if control else ''}\n".encode("utf-8"))
+
+    def end(self) -> None:
+        self._file.seek(0)
+        self._write(self.ENDED)
+
+    def close(self) -> None:
+        self._file.close()
+
+
 def run(root: Path, seal: str, program: Path, out: Path) -> int:
     from tests.engine.case_run import run_set
 
@@ -397,20 +424,32 @@ def run(root: Path, seal: str, program: Path, out: Path) -> int:
     here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
     if here != wanted:
         raise RunRefused(f"this engine file is for {wanted}, not for {here}")
-    if out.exists():
-        raise RunRefused("the record exists already")
+    running = out.with_name(RunningVerdicts.NAME)
+    if out.exists() or running.exists():
+        raise RunRefused("a record exists already")
     found = vectors.load_set(root, seal, chart_start_line("<bundle>"))
     before = digests(found, digest)
     print(json.dumps(before), flush=True)
-    results = run_set(found, [str(program.resolve())])
+    lines = RunningVerdicts(running, len(found.cases))
+    try:
+        results = run_set(found, [str(program.resolve())], lines.add)
+        write_record(out, found, before, wanted, use, results)
+        lines.end()
+    finally:
+        lines.close()
+    print(json.dumps(verdicts(results), indent=1))
+    return 0 if all(entry["verdict"] == "PASSED" for entry in results) else 1
+
+
+def write_record(
+    out: Path, found: vectors.VectorSet, before: Mapping[str, Any], wanted: str, use: str, results: Sequence[Mapping[str, Any]],
+) -> None:
     record: dict[str, Any] = {
-        "engine": {"sha256": digest, "platform": wanted, "use": use}, "vectors": vectors.summary(found),
+        "engine": {"sha256": before["engine"], "platform": wanted, "use": use}, "vectors": vectors.summary(found),
         "adapter": before["adapter"],
         "startLine": chart_start_line("<bundle>"), "cases": results,
     }
     out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps(verdicts(results), indent=1))
-    return 0 if all(entry["verdict"] == "PASSED" for entry in results) else 1
 
 
 def verdicts(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
