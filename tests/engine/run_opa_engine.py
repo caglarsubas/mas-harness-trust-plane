@@ -1,7 +1,7 @@
 """Runs a pinned policy engine behind our own adapter and records what it answered.
 
 Not part of any offline target: it starts a program and needs loopback. It refuses to start unless
-the engine file has a digest listed here and the process can reach nothing but loopback:
+the engine file has a digest listed in adoption/opa/ENGINE.json and the process can reach nothing but loopback:
   Linux:  unshare -rn sh -c 'ip link set lo up && exec python3 -B tests/engine/run_opa_engine.py ...'
   macOS:  sandbox-exec -f tests/engine/loopback-only.sb python3 -B tests/engine/run_opa_engine.py ...
 The start line is read from the chart, so the engine runs here as it would run in the pod.
@@ -36,10 +36,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CHART = ROOT / "deploy/helm/policy-decision/templates/deployment.yaml"
 CHART_BUNDLE = "/var/run/planeon/engine/bundle.tar.gz"
 ADDRESS = ("127.0.0.1", 8181)
-ENGINES = {
-    "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c": ("linux/amd64", "PINNED_ENGINE"),
-    "25bb390076004088c21f5f8ecf99ff75f3d7510a208217301d8d009bc7d384f1": ("darwin/arm64", "DEVELOPMENT_ONLY"),
-}
+RECORD = json.loads((ROOT / "adoption/opa/ENGINE.json").read_text(encoding="utf-8"))
+ENGINES = {item["sha256"]: (item["platform"], item["use"]) for item in RECORD["engines"]}
 
 
 class RunRefused(RuntimeError):

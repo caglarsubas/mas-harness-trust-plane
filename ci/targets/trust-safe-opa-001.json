@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "TRUST-SAFE-OPA-001",
+  "targets": [
+    {
+      "name": "trust-safe-opa-engine",
+      "acceptedVariables": {},
+      "argvTemplate": [["python3", "-B", "ci/handlers/trust_safe_opa_001_tests.py"]]
+    }
+  ]
+}
