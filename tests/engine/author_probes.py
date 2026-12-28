@@ -1,8 +1,10 @@
 """Probes by the adapter's author. They run after the sealed set, in the same run, and are no part of the set.
 
-They say nothing about the set's verdicts. Each policy here is one that our bundle maker refuses; it is packed past the
-maker to show what the engine would have done with it. WANTED was written before the engine was ever started. The
-maker's rule stays, however a probe ends: one that ends otherwise only shows how much depends on the rule.
+They say nothing about the set's verdicts. WANTED was written before the engine was ever started. Most policies here are
+ones that our bundle maker refuses; each is packed past the maker to show what the engine would have done with it. That
+rule stays, however such a probe ends: one that ends otherwise only shows how much depends on the rule. The policies of
+TAKEN and LINES are ones that the maker lets pass because of what we remember of the engine: if one ends otherwise, the
+memory was wrong, and the maker's rule has to be looked at again.
 """
 
 from __future__ import annotations
@@ -53,16 +55,36 @@ FORMS: dict[str, tuple[str, dict[str, object]]] = {
     "a dot behind a word of the language": (f"not.http.send{SENT}", _NOT_READ),
 }
 PACKAGES = {"round 2: package (system)": "package (system)", 'round 2: package["system"]': 'package["system"]'}
-WANTED.update({name: wanted for name, (_, wanted) in FORMS.items()} | {name: _NOT_READ for name in PACKAGES})
+# From memory: the engine puts "data" before a package's name, so these two do not reach the place of its own names; it loads
+# a file whose path is outside ASCII; and it does not read the two LINES. The first two allow only if their second file
+# stands at data.data.system.
+TAKEN = {"package data.system": "data.system", "package data.system.bundles": "data.system.bundles", "a path outside ASCII": None}
+LINES = {"an import that is a call": "import rego.metadata.rule()", "a byte order mark in a comment": "# \ufeff"}
+ODD_PATH = "r\u00e8gles/\u4e00\U0001f600.rego"
+WANTED.update({name: wanted for name, (_, wanted) in FORMS.items()} | {name: _NOT_READ for name in PACKAGES} | {name: {**_REACHED, "maker": "made"} for name in TAKEN} | {name: {**_NOT_READ, "maker": "made"} for name in LINES})
 ALLOW, DENY = ({"allowed": allowed, "reasonCode": reason, "obligations": [], "ttlSeconds": 0} for allowed, reason in ((True, "ALLOW"), (False, "DEFAULT_DENY")))
 RULES = f"package planeon.authz\n\ndefault decision := {json.dumps(DENY)}\n\n"
 VIEW = f"decision := {json.dumps(ALLOW)} if input.action == \"view\"\n"
 
 
-def content(name: str, address: str, bundle: str) -> tuple[bytes, str]:
-    """data.json and the one module of a probe."""
+def content(name: str, address: str, bundle: str) -> tuple[bytes, tuple[tuple[str, str], ...]]:
+    """data.json and the modules of a probe."""
+    place = TAKEN.get(name)
+    if place is not None:
+        entry = json.dumps({"manifest": {"revision": OTHER, "roots": [""]}})  # as the engine keeps a bundle's name
+        condition = f"data.{place}.probe.manifest.revision == {json.dumps(OTHER)}\n\tnot {place}.probe"
+        return b"{}", (("other.rego", f"package {place}\n\nprobe := {entry}\n"), ("policy.rego", f"{RULES}decision := {json.dumps(ALLOW)} if {{\n\t{condition}\n}}\n"))
+    if name in TAKEN:
+        return b"{}", ((ODD_PATH, RULES + VIEW),)
+    data, module = _one_module(name, address, bundle)
+    return data, (("policy.rego", module),)
+
+
+def _one_module(name: str, address: str, bundle: str) -> tuple[bytes, str]:
     if name in FORMS:
         return b"{}", f"{RULES}decision := {json.dumps(ALLOW)} if {{\n\t{FORMS[name][0].replace('ADDRESS', address)}\n}}\n"
+    if name in LINES:
+        return b"{}", RULES.replace("\n", f"\n\n{LINES[name]}\n", 1) + VIEW
     if name in PACKAGES:
         return b"{}", (RULES + VIEW).replace("package planeon.authz", PACKAGES[name])
     call = lambda send: f"{RULES}decision := {json.dumps(ALLOW)} if {{\n\t{send}({{\"method\": \"get\", \"url\": \"{address}\"}}).status_code == 200\n}}\n"
@@ -79,15 +101,16 @@ def content(name: str, address: str, bundle: str) -> tuple[bytes, str]:
 def play(name: str, program: Sequence[str], folder: Path) -> dict[str, Any]:
     counter, engine, bundle = runner.LeaveCounter(), runner.Engine(program, folder), folder / "bundle.tar.gz"
     try:
-        data, module = content(name, f"http://127.0.0.1:{counter.proxy.port}/", str(bundle))
-        policy = vectors.Policy((("policy.rego", module.encode()),), data)
+        data, modules = content(name, f"http://127.0.0.1:{counter.proxy.port}/", str(bundle))
+        policy = vectors.Policy(tuple((path, module.encode()) for path, module in modules), data)
         shown: dict[str, Any] = {"maker": "made", "starts": True}
         try:
-            runner.bundle_of(policy)
+            packed = runner.bundle_of(policy)
         except EngineBundleError:
             shown["maker"] = "refused"
-        manifest = canonical_json({"revision": policy.digest, "rego_version": 1, "roots": [""]})
-        bundle.write_bytes(_archive([(".manifest", manifest), ("data.json", data), *policy.modules]))
+            manifest = canonical_json({"revision": policy.digest, "rego_version": 1, "roots": [""]})
+            packed = _archive([(".manifest", manifest), ("data.json", data), *policy.modules])
+        bundle.write_bytes(packed)
         try:
             engine.start_with(runner.chart_start_line(bundle), environment=counter.environment())
         except runner.RunRefused:

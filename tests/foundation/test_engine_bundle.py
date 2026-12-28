@@ -114,6 +114,8 @@ class EngineBundleTests(unittest.TestCase):
             "x := http", 'x := {"a": http}', "x := [http][0].send({})", "x if some net in [1]", "f(opa) := opa", "print := 1", "trace := 1", "internal := 1",
             "import data.a as http", "import data.a as print", "x := y.\nhttp", "x := y .http", "x := y. http", "x := .http", "x := [1, .net]", 'x := "a".http',
             "x := -http", "x := 1 http", "x := y,http", 'x if not.print("a")', 'x if.trace("a")', "x := true.http", "x := null.internal", "import.http",
+            *(f"x := {before}{word}.print(1)" for before in ("", "y.") for word in "as contains default else every false if import in not null package some true with".split()),
+            "x := `a`.http", "x := [.http]", "x := (.http)", "x := {.http}",
         )
         self.free(
             "x := data.http", "x := input.a.print", "x := f(1).trace", "x := y[0].internal", "x := {1}.opa", "import data.a.http", "x := data.internet.on", "network := 1", "https_only := true",
@@ -153,6 +155,7 @@ class EngineBundleTests(unittest.TestCase):
             'x := $"{(http).send({})}"', 'x := $"a"', "x := $`a`", 'x := "open', "x := `open", "x := 'a'", 'x := "a\tb"', 'x := "a\nb"', 'x := "\\x41"', 'x := "\\u00g0"', 'x := "a\\"', "x := 1.", "x := 1.http", "x := 0x1", "x := 1a",
             "x := 1.2.3", "\u00e9 := 1", "x := a\u0131", "\ufeffx := 1", "x := 1 ? 2", "x := a \x40 b", "x := a \\ b", "x := a\u00a0", "x := a ~ b", "x := a^b",
             "# a\rx := 1", "x := 1\r", "x := `a\rb`", "x := 1 \x0c", "# \x00", "x := `\x1f`", "# \x7f",
+            'x := "\\u00e"', *(code for sign in map(chr, (*range(9), 11, 12, *range(14, 32), 127)) for code in (f"# {sign}", f"x := `{sign}`")),
         )
         self.free(
             "x := -1.5e+3 * 2 % 3 / 1", "x := {1 | true} | {2} & {3}", 'x := "\u00e9 \u0131 \U0001f600" # \u00e9', "x if {\r\n\tinput.a == 1\r\n}\r\n", 'x := {"a": [1, 2]}["a"][0]; y != 1', 'x := "\\"\\\\\\/\\b\\f\\n\\r\\t\\u00e9"',

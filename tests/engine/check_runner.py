@@ -158,13 +158,25 @@ class AuthorProbeTests(unittest.TestCase):
         document = self.play()
         self.assertEqual({name: entry for name, entry in document["probes"].items() if not entry["asWanted"]}, {})
         self.assertEqual(list(document["probes"]), sorted(author_probes.WANTED))
-        self.assertEqual(len(author_probes.WANTED), 20)
+        self.assertEqual(len(author_probes.WANTED), 25)
         counted = {name: entry["shown"]["count"] for name, entry in document["probes"].items()}
         self.assertEqual({name for name, count in counted.items() if count}, {name for name, wanted in author_probes.WANTED.items() if wanted["attempts"] == "some"})
         self.assertEqual({count for count in counted.values() if count}, {2})  # one for each of the two questions
         self.assertIn("made-up parse error", document["probes"]["a comment between http and .send"]["shown"]["log"])
-        self.assertEqual({entry["shown"]["maker"] for entry in document["probes"].values()}, {"refused"})
+        made = {name for name, entry in document["probes"].items() if entry["shown"]["maker"] == "made"}
+        self.assertEqual(made, {"package data.system", "package data.system.bundles", "a path outside ASCII", "an import that is a call", "a byte order mark in a comment"})
         self.assertEqual(document["builtIns"], {"names": ["http.send", "plus", "rand.intn"], "changing": ["http.send", "rand.intn"], "changingAndNotRefused": ["rand.intn"]})
+
+    def test_what_the_maker_takes_is_played_as_the_maker_packs_it(self) -> None:
+        with mock.patch.object(runner, "bundle_of", return_value=b"no bundle"):
+            document = self.play()
+        self.assertFalse(any(entry["shown"]["starts"] for entry in document["probes"].values()))
+        for place in ("data.system", "data.system.bundles"):
+            (_, other), (_, asked) = author_probes.content(f"package {place}", "", "")[1]
+            self.assertTrue(other.startswith(f"package {place}\n"))
+            self.assertIn(f'\n\tdata.{place}.probe.manifest.revision == "{author_probes.OTHER}"\n\tnot {place}.probe\n', asked)
+        (path, _), = author_probes.content("a path outside ASCII", "", "")[1]
+        self.assertEqual({len(sign.encode()) for sign in path}, {1, 2, 3, 4})
 
     def test_another_end_and_a_probe_that_could_not_be_played_are_shown(self) -> None:
         document = self.play(["/usr/bin/false"])

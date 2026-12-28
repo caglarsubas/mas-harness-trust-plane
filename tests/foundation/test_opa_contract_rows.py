@@ -130,6 +130,7 @@ class ContractRowTests(unittest.TestCase):
             "100 lines": plain("HTTP/1.1 200 OK", length, *["X: y"] * 99), "size of eight digits": pieces(b"000001ac"),
             "a line of 8192": plain("HTTP/1.1 200 OK", length, "X: " + "y" * 8189), "a first line of 8192": plain("HTTP/1.1 200 " + "x" * 8179),
             "blanks and nothing": plain("HTTP/1.1 200 OK", length, "X:", "Y: \t "), "blanks before a value": plain("HTTP/1.1 200 OK", f"Content-Length:\t  {len(good)}"),
+            "every sign of a name": plain("HTTP/1.1 200 OK", length, "!#$%&'*+-.^_`|~09AZaz: y"),
         }.items():
             with self.subTest(name=name):
                 self.assertEqual(self.raw(reply), "ALLOWED")
@@ -148,6 +149,8 @@ class ContractRowTests(unittest.TestCase):
             "size of sixteen digits": pieces(b"00000000000001ac"), "size of nine digits": pieces(b"0000001ac"), "line without a name": plain("HTTP/1.1 200 OK", length, ": y"),
             "NUL in a value": plain("HTTP/1.1 200 OK", length, "X: a\x00b"), "CR in a value": plain("HTTP/1.1 200 OK", length, "X: a\rb"), "LF in a value": plain("HTTP/1.1 200 OK", length, "X: a\nY: b"),
             "NUL in a name": plain("HTTP/1.1 200 OK", length, "X\x00: a"), "name outside ASCII": plain("HTTP/1.1 200 OK", length, "\u00e9: a"),
+            **{f"{sign} in a name": plain("HTTP/1.1 200 OK", length, f"X{sign}Y: a") for sign in '"(),/;<=>?@[\\]{} \t\x7f'},
+            **{f"{sign!r} before a length": plain("HTTP/1.1 200 OK", f"Content-Length:{sign}{len(good)}") for sign in "\x0b\x0c\x1c\x85\xa0"},
             "coded content": plain("HTTP/1.1 200 OK", length, "Content-Encoding: gzip"),
             "size with a sign": pieces(b"+1ac"), "size with 0x": pieces(b"0x1ac"), "size with a line": pieces(b"0_1ac"), "size with a blank": pieces(b"1ac "),
             "size with more": pieces(b"1ac;a=b"), "wrong end of a piece": pieces(end=b"XY"), "no end of a piece": pieces(end=b""), "no last piece": pieces(last=b""),
@@ -259,7 +262,7 @@ class ContractRowTests(unittest.TestCase):
             {"ttlSeconds": True}, {"obligations": ["a", "a"]}, {"obligations": many}, {"obligations": ["x" * 129]}, {"obligations": [""]},
             {"allowed": False, "reasonCode": "x" * 129}, {"allowed": False, "reasonCode": "\ud800"}, {"obligations": ["\udfff"]},
         ):
-            with self.subTest(change=change):
+            with self.subTest(change=change), self.assertNoLogs(opa.__name__):  # only an outage leaves a line
                 self.assertEqual(asked(change), "OPA_RESPONSE_INVALID")
         for expected, change in (
             ("ALLOWED", {"obligations": many[:32]}), ("ALLOWED", {"obligations": ["x" * 128]}), ("ALLOWED", {"obligations": ["\ud7ff", "\ue000", "\U0001f600"]}),
