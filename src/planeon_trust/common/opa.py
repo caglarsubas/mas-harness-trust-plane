@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import socket
 import time
@@ -18,8 +19,10 @@ DEFAULT_ENDPOINT = f"http://127.0.0.1:8181{OPA_PATH}"
 MAXIMUM_RESPONSE_BYTES = 65536
 MAXIMUM_HEADER_BYTES = 16384
 MAXIMUM_HEADER_LINES = 100
+MAXIMUM_HEADER_LINE_BYTES = 8192
 READINESS_SUBJECT = "planeon.readiness"
 READINESS_ACTION = "planeon.readiness.probe"
+_LOG = logging.getLogger(__name__)
 
 
 class OpaDenied(PermissionError):
@@ -47,28 +50,35 @@ def validate_endpoint(value: str) -> str:
 
 
 _STATUS_LINE = re.compile(rb"HTTP/1\.([01]) ([1-9][0-9]{2})(?: [^\r\n]*)?")
-_HEADER_LINE = re.compile(rb"([!#$%&'*+.^_`|~0-9A-Za-z-]+):[ \t]*([^\r\n\x00]*)")
+_NAME_SIGNS = b"!#$%&'*+.^_`|~-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 _LENGTH = re.compile(rb"0|[1-9][0-9]{0,7}")
 _PIECE = re.compile(rb"([0-9A-Fa-f]{1,8})\r\n")
+
+
+def _header_field(line: bytes) -> tuple[bytes, bytes]:
+    """Name in small letters and value. No pattern: each step goes over the line once, whatever stands in it."""
+    name, colon, value = line.partition(b":")
+    if not name or not colon or name.translate(None, _NAME_SIGNS) or len(value.translate(None, b"\r\n\x00")) != len(value):
+        raise ValueError("broken header line")
+    return name.lower(), value.lstrip(b" \t")
 
 
 def _whole_reply(received: bytes) -> tuple[int, bytes]:
     """Status and body of exactly one HTTP reply. The library's own reader forgives too much for a decision."""
     head, blank, rest = received.partition(b"\r\n\r\n")
     first, *lines = head.split(b"\r\n")
-    status = _STATUS_LINE.fullmatch(first)
+    status = _STATUS_LINE.fullmatch(first) if len(first) <= MAXIMUM_HEADER_LINE_BYTES else None
     if status is None or not blank:
         raise ValueError("no HTTP reply")
     if status[2] != b"200":
         return int(status[2]), b""
+    if len(lines) > MAXIMUM_HEADER_LINES or any(len(line) > MAXIMUM_HEADER_LINE_BYTES for line in lines):
+        raise ValueError("too many or too long header lines")
     named: dict[bytes, list[bytes]] = {}
-    for line in lines:
-        header = _HEADER_LINE.fullmatch(line)
-        if header is None:
-            raise ValueError("broken header line")
-        named.setdefault(header[1].lower(), []).append(header[2])
+    for name, value in map(_header_field, lines):
+        named.setdefault(name, []).append(value)
     lengths, codings = named.get(b"content-length", []), named.get(b"transfer-encoding", [])
-    if len(lines) > MAXIMUM_HEADER_LINES or b"content-encoding" in named:
+    if b"content-encoding" in named:
         raise ValueError("a reply that nobody asked for")
     if codings == [b"chunked"] and not lengths and status[1] == b"1":
         return 200, _joined_pieces(rest)
@@ -214,4 +224,5 @@ class OpaClient:
         except JsonNumberError as exc:  # good JSON, but no number that ttlSeconds could be
             raise OpaDenied("OPA_RESPONSE_INVALID") from exc
         except Exception as exc:  # whatever went wrong, there is no answer, and that has one name
+            _LOG.warning("no answer from the policy engine: %s", type(exc).__name__)  # the type only: a message may show the question
             raise OpaDenied("OPA_UNAVAILABLE") from exc

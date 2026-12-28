@@ -25,9 +25,12 @@ def bundle(path: str) -> dict[str, bytes]:
 
 def as_wanted(policy: bytes) -> dict[str, object]:
     """No Rego is read here: words only."""
-    if re.search(rb"http\s*#", policy):
+    if re.search(rb"(?m)^\s*http\s*#|^package ?[(\[]|not\.http", policy):
         raise SystemExit("made-up parse error")
-    called = re.search(rb'http\.send\(.*"url": "([^"]+)"', policy)
+    printed = re.search(rb'print.*"(probe text [^"]+)"', policy)
+    if printed is not None:
+        print("made-up log:", printed[1].decode(), flush=True)
+    called = re.search(rb'(?m)^\t.*"(?:url|\$ref)": "([^"]+)"', policy)
     return {"default": {"allowed": True, "reasonCode": "ALLOW", "obligations": [], "ttlSeconds": 0}} if called is None else {"call": called[1].decode()}
 
 

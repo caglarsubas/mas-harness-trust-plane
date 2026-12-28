@@ -19,21 +19,35 @@ import tempfile
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 from .canonical import canonical_json, digest_bytes
-from .json_io import JsonContractError, load_json_bytes
+from .json_io import load_json_bytes
 from .policy import PolicyDenied, VerifiedPolicy, _path, _regular_bytes, verify_policy_artifact
 
 
 MAXIMUM_MEMBER_BYTES = 262144
 STORED_BLOCK = 65535
-# What a policy may not have: names that leave the engine, print (it writes the question into the engine's log), schemas
-# from an address, and the package where the engine keeps the names of its bundles. The search is by text, comments
-# included: a harmless use is refused too. GAP is what may stand between two parts of a name: blanks and comments.
-GAP = r"(?:\s|#[^\n]*\n)"
-FORBIDDEN = re.compile(
-    rf"(?<![A-Za-z0-9_])(?:(?:http|net|opa){GAP}*[.\[]|print{GAP}*\(|(?:(?:match|verify)_schema|(?i:schemas)|package{GAP}+system)(?![A-Za-z0-9_]))"
+# Built-in names that leave the engine, or write the question or a part of it somewhere else. A policy may not have them
+# as a word of its own, in no place: so it does not matter how the engine reads brackets, blanks or comments around one.
+CLOSED_WORDS = frozenset({"http", "internal", "net", "opa", "print", "trace"})
+LANGUAGE = frozenset("as contains default else every false if import in not null package some true with".split())
+# Refused by the contract in every place, a comment and a text too. For http, net and opa CLOSED_WORDS does the work already;
+# for json's two functions that load a schema from an address this is the rule.
+_NAMED = re.compile(r"(?<![A-Za-z0-9_])(?:(?:http|net|opa)\s*+[.\[]|(?:match|verify)_schema(?![A-Za-z0-9_]))")
+# The parts of a policy's text, as the engine's own reader makes them. What is none of them refuses the policy, so every
+# sign belongs to exactly one part. No part is tried twice: the ++ and *+ give nothing back.
+_PART = re.compile(
+    r"(?P<blank>(?:[ \t\n]|\r\n)++)"
+    r"|(?P<comment>#[^\n]*+)"
+    r'|(?P<text>"(?:[^"\\\x00-\x1f]|\\["\\/bfnrt]|\\u[0-9A-Fa-f]{4})*+")'
+    r"|(?P<raw>`[^`]*+`)"
+    r"|(?P<word>[A-Za-z_][A-Za-z0-9_]*+)"
+    r"|(?P<number>[0-9]++(?:\.[0-9]++)?+(?:[eE][+-]?[0-9]++)?+(?![A-Za-z0-9_.]))"
+    r"|(?P<sign>[][{}(),;:.=!<>+*/%&|-])"
 )
+_STRAY = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)")
+_ANNOTATION = re.compile(r"(?i)[^a-z]*+metadata")
 
 
 class EngineBundleError(ValueError):
@@ -57,6 +71,88 @@ def _checked_member(root: Path, name: str, expected: str) -> bytes:
     return data
 
 
+class _Part(NamedTuple):
+    kind: str
+    text: str
+    start: int
+    end: int
+
+
+_EDGE = _Part("edge", "", -1, -1)
+
+
+def _joined(parts: list[_Part], at: int) -> bool:
+    """Nothing stands between this part and the one before it."""
+    return parts[at - 1].end == parts[at].start
+
+
+def _is_member(parts: list[_Part], at: int) -> bool:
+    """A word directly behind a dot, and the dot directly behind a name or a closing bracket, is a part of a longer name."""
+    owner = parts[at - 2]
+    owned = owner.kind == "word" and owner.text not in LANGUAGE or owner.text in {")", "]", "}"}
+    return owned and parts[at - 1].text == "." and _joined(parts, at) and _joined(parts, at - 1)
+
+
+def _is_whole_bracket(parts: list[_Part], at: int) -> bool:
+    """The part alone in square brackets, round ones around it not counted."""
+    first, last = at - 1, at + 1
+    while parts[first].text == "(":
+        first -= 1
+    while parts[last].text == ")":
+        last += 1
+    return parts[first].text == "[" and parts[last].text == "]"
+
+
+def _is_plain_json(parts: list[_Part], at: int) -> bool:
+    name = parts[at + 2]
+    return (
+        parts[at + 1].text == "." and _joined(parts, at + 1) and name.kind == "word" and _joined(parts, at + 2)
+        and parts[at + 3].text not in {"[", ")"}
+    )
+
+
+def _is_plain_package(parts: list[_Part], at: int) -> bool:
+    """The file begins with it: words with dots and nothing else, and not the place where the engine keeps its own names."""
+    end = at + 2
+    while parts[end].text == "." and _joined(parts, end) and parts[end + 1].kind == "word" and _joined(parts, end + 1):
+        end += 2
+    return parts[at - 1] is _EDGE and parts[at + 1].kind == "word" and parts[at + 1].text != "system" and parts[end].kind in {"word", "edge"}
+
+
+def _first_refused(text: str) -> _Part | None:
+    """The first part of a policy that it may not have, or None. Reads the text once."""
+    parts, at = [_EDGE] * 3, 0
+    for kind, pattern in (("stray", _STRAY), ("name", _NAMED)):
+        found = pattern.search(text)
+        if found is not None:
+            return _Part(kind, found[0], found.start(), found.end())
+    while at < len(text):
+        found = _PART.match(text, at)
+        part = _Part("unread", text[at:at + 1], at, at) if found is None else _Part(str(found.lastgroup), found[0], at, found.end())
+        if found is None or part.kind == "comment" and _ANNOTATION.match(part.text):
+            return part
+        if part.kind not in {"blank", "comment"}:
+            parts.append(part)
+        at = part.end
+    parts += [_EDGE] * 3
+    if parts[3].text != "package":
+        return parts[3]._replace(kind="no package at the beginning, but")
+    for at in range(3, len(parts) - 3):
+        part = parts[at]
+        if part.kind == "text" and "\\" in part.text and _is_whole_bracket(parts, at):
+            return part
+        if part.kind != "word" or _is_member(parts, at):
+            continue
+        if (
+            part.text in CLOSED_WORDS
+            or part.text == "json" and not _is_plain_json(parts, at)
+            or part.text == "rego" and (parts[at - 1].text != "import" or _is_member(parts, at - 1))
+            or part.text == "package" and not _is_plain_package(parts, at)
+        ):
+            return part
+    return None
+
+
 def _require_module(path: str, body: bytes) -> None:
     try:
         _path(path)
@@ -65,15 +161,17 @@ def _require_module(path: str, body: bytes) -> None:
         raise EngineBundleError(f"policy file is not acceptable: {path}") from exc
     if any(part.startswith(".") for part in path.split("/")) or not 1 <= len(body) <= MAXIMUM_MEMBER_BYTES:
         raise EngineBundleError(f"policy file is not acceptable: {path}")
-    found = FORBIDDEN.search(text)
-    if found is not None:
-        raise EngineBundleError(f"policy may not reach out of its own place: {path} uses {found.group(0)!r}")
+    refused = _first_refused(text)
+    if refused is not None:
+        line = text.count("\n", 0, max(refused.start, 0)) + 1
+        raise EngineBundleError(f"policy has what it may not have: {path} line {line}, {refused.kind} {refused.text[:40]!r}")
 
 
 def _require_data(data: bytes) -> None:
     try:
         document = load_json_bytes(data, maximum=MAXIMUM_MEMBER_BYTES)
-    except JsonContractError as exc:
+        json.dumps(document, allow_nan=False, ensure_ascii=False).encode("utf-8")  # no 1e999, no half of a surrogate pair
+    except ValueError as exc:
         raise EngineBundleError("data.json is not acceptable") from exc
     if not isinstance(document, dict) or not {"planeon", "system"}.isdisjoint(document):
         raise EngineBundleError("data.json must be an object without the members planeon and system")

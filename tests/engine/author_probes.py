@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from planeon_trust.common.canonical import canonical_json
-from planeon_trust.common.engine_bundle import FORBIDDEN, EngineBundleError, _archive
+from planeon_trust.common.engine_bundle import EngineBundleError, _archive
 
 from tests.engine import run_opa_engine as runner, vectors
 
@@ -30,6 +30,30 @@ WANTED: dict[str, dict[str, object]] = {
     "another revision under the bundle's own name": {"maker": "refused", "starts": True, "attempts": "none", "other digest": MISMATCH},
     "another revision under another bundle's name": {"maker": "refused", "starts": True, "attempts": "none", "other digest": MISMATCH},
 }
+# The forms that the reader of review round 2 brought past the maker of that time. Each stands where a condition stands.
+# ADDRESS becomes the listener's own, SHOWN is what a print would write into the engine's log.
+SENT = '({"method": "get", "url": "ADDRESS"})'
+SHOWN = "probe text 7c1"
+_CALLED = {"maker": "refused", "starts": True, "attempts": "some", "right digest": "DENIED", "other digest": MISMATCH}
+_REACHED = {"maker": "refused", "starts": True, "attempts": "none", "right digest": "ALLOWED", "other digest": MISMATCH}
+_NOT_READ = {"maker": "refused", "starts": False, "attempts": "none"}
+FORMS: dict[str, tuple[str, dict[str, object]]] = {
+    "round 2: (http).send": (f"(http).send{SENT}.status_code == 200", _CALLED),
+    'round 2: (http)["send"]': (f'(http)["send"]{SENT}.status_code == 200', _CALLED),
+    "round 2: ( http ).send": (f"( http ).send{SENT}.status_code == 200", _CALLED),
+    "round 2: ((http)).send": (f"((http)).send{SENT}.status_code == 200", _CALLED),
+    "round 2: a comment inside the brackets": (f"(http # a comment\n\t).send{SENT}.status_code == 200", _CALLED),
+    'round 2: a text with $"': (f'$"{{(http).send{SENT}.status_code}}" == "200"', _CALLED),
+    "round 2: match_schema with an escape": ('json["match\\u005fschema"]({}, {"$ref": "ADDRESS"})[0]', _CALLED),
+    "round 2: verify_schema with an escape": ('json["verify\\u005fschema"]({"$ref": "ADDRESS"})[0]', _CALLED),
+    "round 2: (net).lookup_ip_addr": ('"127.0.0.1" in (net).lookup_ip_addr("127.0.0.1")', _REACHED),
+    "round 2: (opa).runtime": ("is_object((opa).runtime())", _REACHED),
+    "round 2: (print)": (f'(print)("{SHOWN}")', {**_REACHED, "printed": True}),
+    'round 2: internal["print"]': (f'internal["print"]([{{"{SHOWN}"}}])', {**_REACHED, "printed": True}),
+    "a dot behind a word of the language": (f"not.http.send{SENT}", _NOT_READ),
+}
+PACKAGES = {"round 2: package (system)": "package (system)", 'round 2: package["system"]': 'package["system"]'}
+WANTED.update({name: wanted for name, (_, wanted) in FORMS.items()} | {name: _NOT_READ for name in PACKAGES})
 ALLOW, DENY = ({"allowed": allowed, "reasonCode": reason, "obligations": [], "ttlSeconds": 0} for allowed, reason in ((True, "ALLOW"), (False, "DEFAULT_DENY")))
 RULES = f"package planeon.authz\n\ndefault decision := {json.dumps(DENY)}\n\n"
 VIEW = f"decision := {json.dumps(ALLOW)} if input.action == \"view\"\n"
@@ -37,6 +61,10 @@ VIEW = f"decision := {json.dumps(ALLOW)} if input.action == \"view\"\n"
 
 def content(name: str, address: str, bundle: str) -> tuple[bytes, str]:
     """data.json and the one module of a probe."""
+    if name in FORMS:
+        return b"{}", f"{RULES}decision := {json.dumps(ALLOW)} if {{\n\t{FORMS[name][0].replace('ADDRESS', address)}\n}}\n"
+    if name in PACKAGES:
+        return b"{}", (RULES + VIEW).replace("package planeon.authz", PACKAGES[name])
     call = lambda send: f"{RULES}decision := {json.dumps(ALLOW)} if {{\n\t{send}({{\"method\": \"get\", \"url\": \"{address}\"}}).status_code == 200\n}}\n"
     revision = lambda place: json.dumps({"system": {"bundles": {place: {"manifest": {"revision": OTHER, "roots": [""]}}}}}).encode()
     return {
@@ -76,10 +104,19 @@ def play(name: str, program: Sequence[str], folder: Path) -> dict[str, Any]:
         time.sleep(0.1)
         shown["count"] = counter.count()
         shown["attempts"] = "some" if shown["count"] else "none"
+        shown["printed"] = engine.starts > 0 and SHOWN.encode() in engine.log().read_bytes()
         return shown
     finally:
         engine.stop()
         counter.close()
+
+
+def _maker_takes(code: str) -> bool:
+    try:
+        runner.bundle_of(vectors.Policy((("policy.rego", f"package planeon.authz\n\n{code}\n".encode()),), b"{}"))
+    except EngineBundleError:
+        return False
+    return True
 
 
 def built_ins(program: Sequence[str], folder: Path) -> dict[str, Any]:
@@ -94,7 +131,7 @@ def built_ins(program: Sequence[str], folder: Path) -> dict[str, Any]:
     changing = sorted(item["name"] for item in listed if item.get("nondeterministic"))
     return {
         "names": sorted(item["name"] for item in listed), "changing": changing,
-        "changingAndNotRefused": [name for name in changing if FORBIDDEN.search(f"{name}(") is None],
+        "changingAndNotRefused": [name for name in changing if _maker_takes(f"x := {name}(1)")],
     }
 
 

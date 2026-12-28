@@ -157,15 +157,19 @@ class AuthorProbeTests(unittest.TestCase):
     def test_every_probe_is_played_past_the_maker_and_counted(self) -> None:
         document = self.play()
         self.assertEqual({name: entry for name, entry in document["probes"].items() if not entry["asWanted"]}, {})
-        control, comment, schema, own, another = (document["probes"][name] for name in author_probes.WANTED)
-        self.assertEqual([entry["shown"]["attempts"] for entry in (control, comment, schema, own, another)], ["some", "none", "none", "none", "none"])
-        self.assertIn("made-up parse error", comment["shown"]["log"])
-        self.assertEqual({entry["shown"]["right digest"] for entry in (schema, own, another)}, {"ALLOWED"})
+        self.assertEqual(list(document["probes"]), sorted(author_probes.WANTED))
+        self.assertEqual(len(author_probes.WANTED), 20)
+        counted = {name: entry["shown"]["count"] for name, entry in document["probes"].items()}
+        self.assertEqual({name for name, count in counted.items() if count}, {name for name, wanted in author_probes.WANTED.items() if wanted["attempts"] == "some"})
+        self.assertEqual({count for count in counted.values() if count}, {2})  # one for each of the two questions
+        self.assertIn("made-up parse error", document["probes"]["a comment between http and .send"]["shown"]["log"])
+        self.assertEqual({entry["shown"]["maker"] for entry in document["probes"].values()}, {"refused"})
         self.assertEqual(document["builtIns"], {"names": ["http.send", "plus", "rand.intn"], "changing": ["http.send", "rand.intn"], "changingAndNotRefused": ["rand.intn"]})
 
     def test_another_end_and_a_probe_that_could_not_be_played_are_shown(self) -> None:
         document = self.play(["/usr/bin/false"])
-        self.assertEqual([document["probes"][name]["asWanted"] for name in author_probes.WANTED], [False, True, False, False, False])
+        for name, wanted in author_probes.WANTED.items():
+            self.assertEqual(document["probes"][name]["asWanted"], wanted["starts"] is False, name)
         self.assertIn("end code 1", document["builtIns"]["void"])
         with mock.patch.object(runner, "port_open", return_value=True):
             document = self.play()

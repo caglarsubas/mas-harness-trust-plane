@@ -92,7 +92,13 @@ class DecisionService:
             policy = self.policies.active(organization_id, now=now)
         except (PolicyDenied, ValueError):
             return False
-        return self.opa.ready(organization_id=organization_id, policy_digest=policy.policy_digest)
+        if not self.opa.ready(organization_id=organization_id, policy_digest=policy.policy_digest):
+            return False
+        try:
+            self._require_still_active(organization_id, policy, now)
+        except OpaDenied:
+            return False
+        return True
 
     def decide(self, bearer_token: object, raw_request: object, *, now: datetime) -> dict[str, object]:
         current = require_now(now)

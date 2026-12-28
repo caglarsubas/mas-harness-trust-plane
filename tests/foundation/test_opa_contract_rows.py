@@ -2,7 +2,9 @@
 
 import json
 import unittest
+from unittest import mock
 
+from planeon_trust.common import opa
 from planeon_trust.common.opa import OpaClient, OpaDenied
 
 from tests.foundation.engine_double import ALLOW, ScriptedEngine, provenance
@@ -23,6 +25,35 @@ def chunked(body: bytes, piece: int = 2048) -> bytes:
     pieces = [body[start:start + piece] for start in range(0, len(body), piece)]
     coded = b"".join(b"%x\r\n%s\r\n" % (len(part), part) for part in pieces) + b"0\r\n\r\n"
     return b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n" + coded
+
+
+class Counted:
+    """A line that knows four steps and its length. Each step counts the bytes that it goes over; any other one fails."""
+
+    steps = 0
+
+    def __init__(self, line: bytes) -> None:
+        self.line = line
+
+    def __len__(self) -> int:
+        return len(self.line)
+
+    def _over(self, name: str, *arguments: object):
+        Counted.steps += len(self)
+        result = getattr(self.line, name)(*arguments)
+        return tuple(map(Counted, result)) if isinstance(result, tuple) else Counted(result)
+
+    def partition(self, *arguments: object):
+        return self._over("partition", *arguments)
+
+    def translate(self, *arguments: object):
+        return self._over("translate", *arguments)
+
+    def lstrip(self, *arguments: object):
+        return self._over("lstrip", *arguments)
+
+    def lower(self):
+        return self._over("lower")
 
 
 class ContractRowTests(unittest.TestCase):
@@ -96,7 +127,9 @@ class ContractRowTests(unittest.TestCase):
             b"HTTP/" + version + b" 200 OK\r\nTransfer-Encoding: chunked\r\n" + more + b"\r\n" + size + b"\r\n" + good + end + last)
         for name, reply in {
             "plain": plain(), "no reason": plain("HTTP/1.1 200"), "older version": plain("HTTP/1.0 200 OK"), "chunked": pieces(), "upper-case size": pieces(b"1AC"),
-            "100 lines": plain("HTTP/1.1 200 OK", length, *["X: y"] * 99),
+            "100 lines": plain("HTTP/1.1 200 OK", length, *["X: y"] * 99), "size of eight digits": pieces(b"000001ac"),
+            "a line of 8192": plain("HTTP/1.1 200 OK", length, "X: " + "y" * 8189), "a first line of 8192": plain("HTTP/1.1 200 " + "x" * 8179),
+            "blanks and nothing": plain("HTTP/1.1 200 OK", length, "X:", "Y: \t "), "blanks before a value": plain("HTTP/1.1 200 OK", f"Content-Length:\t  {len(good)}"),
         }.items():
             with self.subTest(name=name):
                 self.assertEqual(self.raw(reply), "ALLOWED")
@@ -111,6 +144,10 @@ class ContractRowTests(unittest.TestCase):
             "length too long": plain("HTTP/1.1 200 OK", f"Content-Length: {len(good) + 1}"), "bytes behind": plain(body=good + b" "), "second reply": plain() + plain(),
             "line without a colon": plain("HTTP/1.1 200 OK", length, "garbage"), "blank before the colon": plain("HTTP/1.1 200 OK", length, "Date : today"),
             "continued line": plain("HTTP/1.1 200 OK", length, "Date: today", " or not"), "100 lines and one": plain("HTTP/1.1 200 OK", length, *["X: y"] * 100),
+            "a line of 8193": plain("HTTP/1.1 200 OK", length, "X: " + "y" * 8190), "a first line of 8193": plain("HTTP/1.1 200 " + "x" * 8180),
+            "size of sixteen digits": pieces(b"00000000000001ac"), "size of nine digits": pieces(b"0000001ac"), "line without a name": plain("HTTP/1.1 200 OK", length, ": y"),
+            "NUL in a value": plain("HTTP/1.1 200 OK", length, "X: a\x00b"), "CR in a value": plain("HTTP/1.1 200 OK", length, "X: a\rb"), "LF in a value": plain("HTTP/1.1 200 OK", length, "X: a\nY: b"),
+            "NUL in a name": plain("HTTP/1.1 200 OK", length, "X\x00: a"), "name outside ASCII": plain("HTTP/1.1 200 OK", length, "\u00e9: a"),
             "coded content": plain("HTTP/1.1 200 OK", length, "Content-Encoding: gzip"),
             "size with a sign": pieces(b"+1ac"), "size with 0x": pieces(b"0x1ac"), "size with a line": pieces(b"0_1ac"), "size with a blank": pieces(b"1ac "),
             "size with more": pieces(b"1ac;a=b"), "wrong end of a piece": pieces(end=b"XY"), "no end of a piece": pieces(end=b""), "no last piece": pieces(last=b""),
@@ -127,10 +164,50 @@ class ContractRowTests(unittest.TestCase):
                 self.assertEqual(self.raw(plain(status)), "OPA_NON_SUCCESS")
         self.assertEqual(self.raw(b"HTTP/1.1 100 Continue\r\n\r\n" + plain()), "OPA_NON_SUCCESS")
 
+    def test_a_header_line_costs_no_more_than_its_length(self):
+        """Steps, not seconds: every step on a line is counted with the bytes that it goes over."""
+        for length in (1000, 8000, 64000):
+            for line in (b"X:" + b" " * length + b"\x00", b"X:" + b" " * length, b"x" * length, b"x" * length + b"\x00:", b"x" * length + b": y", b":" * length, b"X:" + b" \t" * length):
+                Counted.steps = 0
+                with self.subTest(line=line[:4], length=length):
+                    try:
+                        opa._header_field(Counted(line))
+                    except ValueError:
+                        pass
+                    self.assertGreaterEqual(Counted.steps, len(line))
+                    self.assertLessEqual(Counted.steps, 3 * len(line))
+
+    def test_no_step_is_made_on_a_line_that_is_too_long(self):
+        good = filled(428)
+        reply = f"HTTP/1.1 200 OK\r\nContent-Length: {len(good)}\r\nX:".encode() + b" " * 8191 + b"\r\n\r\n" + good
+        with mock.patch.object(opa, "_header_field", side_effect=AssertionError) as looked:
+            self.assertEqual(self.raw(reply), "OPA_UNAVAILABLE")
+        looked.assert_not_called()
+
+    def test_the_question_is_sent_in_one_form(self):
+        engine = ScriptedEngine({"result": ALLOW, "provenance": provenance(ACTIVE)})
+        self.assertEqual(self.ask(engine), "ALLOWED")
+        self.assertEqual(engine.requests, [
+            b"POST /v1/data/planeon/authz/decision?provenance=true HTTP/1.1\r\nHost: 127.0.0.1:8181\r\nAccept: application/json\r\n"
+            b'Content-Type: application/json\r\nContent-Length: 27\r\nConnection: close\r\n\r\n{"input":{"action":"view"}}'
+        ])
+
+    def test_text_outside_ascii_goes_there_and_comes_back(self):
+        question = {"action": "\u00e9", "resource": {"kind": "\u0131", "id": "\U0001f600"}, "attributes": {"\U0001f600": ["\u0131", {"\u00e9": "e\u0301"}]}, "subjectId": "\u0131\U0001f600"}
+        reply = {"allowed": False, "reasonCode": "\u00e9\u0131\U0001f600", "obligations": ["\u00e9", "\u0131", "\uff5e", "\U0001f600"], "ttlSeconds": 0}
+        for name, body in (("letters", json.dumps({"result": reply, "provenance": provenance(ACTIVE)}, ensure_ascii=False).encode()), ("escapes", {"result": reply, "provenance": provenance(ACTIVE)})):
+            engine = ScriptedEngine(body)
+            with self.subTest(name=name), engine.installed():
+                answer = OpaClient().evaluate(question, policy_digest=ACTIVE)
+                self.assertEqual((answer.reason_code, list(answer.obligations)), (reply["reasonCode"], reply["obligations"]))
+                sent = engine.requests[0].split(b"\r\n\r\n", 1)[1]
+                self.assertTrue(sent.isascii())
+                self.assertEqual(json.loads(sent), {"input": question})
+
     def test_all_the_bytes_of_a_reply_have_a_limit(self):
         good = filled(428)
         for size, expected in ((81920, "ALLOWED"), (81921, "OPA_RESPONSE_INVALID")):
-            head = f"HTTP/1.1 200 OK\r\nContent-Length: {len(good)}\r\nX: ".encode()
+            head = f"HTTP/1.1 200 OK\r\nContent-Length: {len(good)}\r\n".encode() + (b"X: " + b"y" * 7995 + b"\r\n") * 10 + b"X: "
             reply = head + b"y" * (size - len(head) - 4 - len(good)) + b"\r\n\r\n" + good
             self.assertEqual(len(reply), size)
             with self.subTest(size=size):
@@ -158,14 +235,16 @@ class ContractRowTests(unittest.TestCase):
                 self.assertEqual(self.ask(ScriptedEngine({"result": ALLOW, "provenance": {"bundles": {"b": {"revision": value}}}})), "OPA_POLICY_MISMATCH")
 
     def test_any_failure_while_asking_is_an_outage(self):
-        for failure in (MemoryError(), RecursionError(), KeyError("x"), AttributeError("x"), RuntimeError("x"), OSError("x")):
+        for failure in (MemoryError(), RecursionError(), KeyError("x"), AttributeError("x"), RuntimeError("the question of user-1"), OSError("x")):
             def broken(*_: object, failure: Exception = failure) -> tuple[int, bytes]:
                 raise failure
             client = OpaClient(transport=broken)
-            with self.subTest(failure=type(failure).__name__):
+            with self.subTest(failure=type(failure).__name__), self.assertLogs(opa.__name__, "WARNING") as log:
                 with self.assertRaisesRegex(OpaDenied, "OPA_UNAVAILABLE"):
                     client.evaluate({"action": "view"}, policy_digest=ACTIVE)
                 self.assertFalse(client.ready(organization_id="acme.one", policy_digest=ACTIVE))
+            line = f"no answer from the policy engine: {type(failure).__name__}"
+            self.assertEqual([(entry.getMessage(), entry.exc_info, entry.stack_info) for entry in log.records], [(line, None, None)] * 2)
 
     def test_result_that_is_no_object_has_none_of_its_members(self):
         for result in (True, None, "ALLOW", 1, [ALLOW]):

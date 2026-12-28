@@ -259,6 +259,23 @@ class EngineReadinessTests(unittest.TestCase):
         sent = json.loads(body)["input"]
         self.assertEqual((sent["organizationId"], sent["policyDigest"], sent["mutation"]), ("acme.one", V1, False))
 
+    def test_a_policy_revoked_or_replaced_during_the_check_is_not_ready(self):
+        for name, change in {
+            "revoked": lambda policies: policies.revoke("acme.one", V1),
+            "replaced": lambda policies: policies.activate(FIXTURES / "v2" / "policy-artifact.json", KEYSET, now=NOW),
+        }.items():
+            engine = ScriptedEngine({"result": DENY, "provenance": provenance(V1)})
+            service, policies, _ = core()
+
+            def once():
+                engine.on_receive = lambda: None
+                change(policies)
+
+            engine.on_receive = once
+            with self.subTest(name=name), engine.installed():
+                self.assertFalse(is_ready(service))
+                self.assertEqual(len(engine.requests), 1)
+
     def test_engine_that_is_up_without_our_policy_is_not_ready(self):
         for name, body in {
             "empty engine": {},
