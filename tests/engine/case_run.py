@@ -271,7 +271,9 @@ class CaseRun:
         asking = threading.Thread(target=ask)
         asking.start()
         time.sleep(float(following.words["after"]))
-        self.must_live("before the kill during the question")
+        self.must_live("before the kill during the question", patient=True)
+        if not asking.is_alive():  # its end, whatever it was, does not come from the kill
+            self.voids.append("the question ended before the kill")
         self.gone = True
         self.engine.kill()
         asking.join(30)
@@ -405,7 +407,7 @@ class CaseRun:
 
     def run(self) -> dict[str, Any]:
         case, listeners = self.case, []
-        log, began = "", runner.clock()
+        log, began = [], runner.clock()
         variables = {**{name: "" for name in vectors.PROXY_VARIABLES}, **(case.get("environment") or {})}
         try:
             if case.through == "maker":
@@ -437,7 +439,7 @@ class CaseRun:
             self.voids.append(unforeseen(exc))
         finally:
             if self.voids and self.engine.starts and self.engine.log().exists():
-                log = self.engine.log().read_bytes()[-2000:].decode("utf-8", "replace")
+                log = self.engine.log().read_bytes()[-2000:].decode("utf-8", "replace").splitlines()  # each may be kept apart alone
             self.engine.stop()
             for listener in listeners:
                 listener.close()

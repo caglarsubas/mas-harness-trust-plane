@@ -1,7 +1,8 @@
 """A stand-in program for testing the runner itself. It is not a policy engine and proves nothing about one.
 
 It takes the start lines of a vector set, loads bundles or plain files without reading any Rego, and answers
-from data.json: {"stub": {action: result, "slow" or "undefined"}}. With a member "ends" it ends by itself, code 7.
+from data.json: {"stub": {action: result, "slow", "undefined", "error" or "cut"}}. With a member "ends" it ends by
+itself, code 7.
 For the author's probes, whose data has no such member, it looks for a few words in the policy's text and plays the
 engine that those probes want.
 """
@@ -98,6 +99,12 @@ def main() -> None:
             if answer == "slow":
                 time.sleep(1.5)
                 answer = answers["default"]
+            if answer == "error":
+                self._send(500, {"code": "internal_error", "message": "made up"})
+                return
+            if answer == "cut":
+                self.connection.shutdown(socket.SHUT_RDWR)
+                return
             provenance = {"version": "stand-in", **({"bundles": named} if named else {})}
             self._send(200, {"provenance": provenance, **({} if answer == "undefined" else {"result": answer})})
 

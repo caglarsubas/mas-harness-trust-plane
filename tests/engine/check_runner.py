@@ -64,10 +64,15 @@ def raw(text: object) -> bytes:
     return base64.b64decode(str(text))
 
 
+def answering(**changes: object):
+    """Every engine of the made-up set answers so."""
+    shipped = made_up_set._stub
+    return mock.patch.object(made_up_set, "_stub", lambda **answers: shipped(**{**answers, **changes}))
+
+
 def ends(when: str):
     """Every engine of the made-up set ends by itself then."""
-    shipped = made_up_set._stub
-    return mock.patch.object(made_up_set, "_stub", lambda **answers: shipped(ends=when, **answers))
+    return answering(ends=when)
 
 
 def policy(**answers: object) -> vectors.Policy:
@@ -346,7 +351,7 @@ class MadeUpSetTests(unittest.TestCase):
                 self.assertEqual({name: entry["verdict"] for name, entry in results.items()}, dict.fromkeys(refusals, "VOID"))
                 for name, entry in results.items():
                     self.assertTrue(any("ended by itself, end code 7" in said for said in entry["void"]), (name, entry["void"]))
-                    self.assertIn("environment", entry["log"])
+                    self.assertIn("environment", entry["log"][0])
 
     def test_an_engine_that_is_about_to_end_is_noticed(self) -> None:
         """Its connection is closed 0.4 s before the process is gone. No refusal of that time counts, also not if a step takes
@@ -357,6 +362,41 @@ class MadeUpSetTests(unittest.TestCase):
         for name, when in wanted.items():
             self.assertEqual(results[name]["verdict"], "VOID", name)
             self.assertIn(f"the engine ended by itself, end code 7, seen {when}", results[name]["void"])
+
+    def test_a_question_that_was_over_before_the_kill_is_void(self) -> None:
+        """OUT-02 kills the engine 0.2 s after the question. Whatever was over by then does not come from the kill."""
+        def bare(files, cases):  # without what hides the verdict: the engine's own answer and the name
+            case = next(case for case in cases if case["id"] == "OUT-02")
+            case["expect"] = [line for line in case["expect"] if line["at"] != "engine" and not line.get("finer")]
+
+        def no_kill(files, cases):
+            bare(files, cases)
+            del next(case for case in cases if case["id"] == "OUT-02")["steps"]
+
+        shipped = runner.raw_request
+
+        def by_hand(method, path, *args, **more):
+            return (200, b"{}") if method == "POST" else shipped(method, path, *args, **more)
+
+        over, before, late = "the question ended before the kill", "before the kill during the question", "a while after a question"
+        for name, answers, change, verdict, void, failed in (
+            ("1 it is cut by the kill", {}, bare, "PASSED", [], []),
+            ("2 the engine ends by itself, its process goes 0.4 s later", {"ends": late}, bare, "VOID", [before, over], []),
+            ("3 the engine ends by itself at once", {"ends": "at a question"}, bare, "VOID", ["", over], []),
+            ("4 the engine lives and answers 500 at once", {"wait": "error"}, bare, "VOID", [over], []),
+            ("5 the engine lives and cuts the connection at once", {"wait": "cut"}, bare, "VOID", [over], []),
+            ("6 as 5, with every line of the case", {"wait": "cut"}, None, "VOID", [over], []),
+            ("7 as 2, without the kill", {"wait": "slow", "ends": late}, no_kill, "VOID", ["after the last step"], []),
+            ("8 the engine lives and allows at once", {"wait": made_up_set.ALLOW}, bare, "VOID", [over], ["outcome"]),
+        ):
+            with self.subTest(name=name), answering(**answers), mock.patch.object(runner, "raw_request", by_hand):
+                entry = self.play({"OUT-02"}, change)["OUT-02"]
+                self.assertEqual(entry["verdict"], verdict)
+                self.assertEqual(len(entry["void"]), len(void), entry["void"])
+                for said, words in zip(entry["void"], void):
+                    self.assertTrue(said == over if words == over else said.startswith("the engine ended by itself, end code 7, seen ") and said.endswith(words), said)
+                self.assertEqual([line for line in entry["failed"] if line not in entry["unseen"]], failed)
+                self.assertEqual(vectors.remarks(entry), " (failed lines inside)" if failed else "")
 
     def test_not_ready_is_an_answer_only_if_it_can_be_shown(self) -> None:
         def refuse(*_args, **_kwargs):
@@ -400,7 +440,10 @@ class MadeUpSetTests(unittest.TestCase):
                 results = self.play({"ANS-01", "ANS-02", "ANS-03", "OUT-02"})
                 self.assertEqual({entry["id"] for entry in results.values() if entry["verdict"] == "VOID"}, {name})
                 self.assertEqual({entry["verdict"] for entry in results.values()}, {"VOID", "PASSED"})
-                self.assertRegex(results[name]["void"][0], r"\Aan unforeseen error: KeyError at check_runner\.py:\d+\Z")
+                void = results[name]["void"]
+                if method == "ask":  # this question breaks at once in its thread, so it is over before the kill too
+                    self.assertEqual(void.pop(0), "the question ended before the kill")
+                self.assertRegex(void[0], r"\Aan unforeseen error: KeyError at check_runner\.py:\d+\Z")
                 self.assertNotIn("CANARY", json.dumps(results))
                 self.assertEqual(len(results[name]["exchanges"]), method == "sums")  # what was recorded before the error stays
 
@@ -555,7 +598,7 @@ class MadeUpSetTests(unittest.TestCase):
     def test_an_engine_that_does_not_start_is_void(self) -> None:
         results = self.play({"ANS-01", "DOR-11"}, lambda files, cases: files.update({"policies/answers-v1/data.json": b"{}\n"}) or files.pop("policy-digests.json") and files.update({"policy-digests.json": b"{}"}))
         self.assertEqual(results["ANS-01"]["verdict"], "VOID")
-        self.assertIn("KeyError", results["ANS-01"]["log"])
+        self.assertIn("KeyError", results["ANS-01"]["log"][-1])
         self.assertEqual([item["ended"] for item in results["ANS-01"]["starts"]], ["by itself"])
 
 
@@ -732,6 +775,19 @@ class CutRunTests(unittest.TestCase):
         wanted = [{"textApart": kept[text]} if text in kept else text for text in answer["obligations"]]
         self.assertEqual(json.loads(written)["cases"][0]["measured"]["outcome"]["decision"]["obligations"], wanted)
         self.assertEqual(json.loads((self.folder / "texts-apart.json").read_text(encoding="utf-8")), apart(*texts))
+
+    def test_one_address_in_the_log_does_not_take_the_reason_away(self) -> None:
+        """The engine's log is the only reason of an engine that did not start. Each of its lines is a text of its own."""
+        address = "it read https://version.example.test/a"
+        self.program.write_text(f'#!/bin/sh\necho "the first line"\necho "{address}"\necho "the reason" >&2\nexit 1\n', encoding="utf-8")
+        self.digest = hashlib.sha256(self.program.read_bytes()).hexdigest()
+        with NO_PROBES:
+            self.assertEqual(self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "ANS-01"), 1)
+        entry, = json.loads((self.folder / "record.json").read_text(encoding="utf-8"))["cases"]
+        self.assertEqual((entry["verdict"], entry["void"][0]), ("VOID", "the engine did not start; see engine-1.log"))
+        digest, = apart(address)
+        self.assertEqual(entry["log"], ["the first line", {"textApart": digest}, "the reason"])
+        self.assertEqual(json.loads((self.folder / "texts-apart.json").read_text(encoding="utf-8")), apart(address))
 
     def test_every_text_is_looked_at_as_its_file_shows_it(self) -> None:
         mail, half = "\u00e9" + "@" + "x.y", "\ud800://"  # the file has \u00e9, so letters stand before the sign
