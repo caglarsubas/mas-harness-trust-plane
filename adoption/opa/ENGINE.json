@@ -13,8 +13,8 @@
   {
    "fileName": "opa_linux_amd64_static",
    "platform": "linux/amd64",
-   "record": null,
-   "run": "NOT_RUN",
+   "record": "4149d530b9511df274be83d3d1b8b379f091ebe54de863ea3b4dbf85615b6fa3",
+   "run": "RUN",
    "sha256": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
    "size": 64895610,
    "use": "PINNED_ENGINE"
@@ -22,10 +22,26 @@
  ],
  "moduleId": "external.opa-engine",
  "notShown": [
-  "that any engine answers as the adapter expects: none was run",
-  "the darwin/arm64 file itself: its digest and size are the release's own statement, the file was not fetched",
-  "whether the run command takes a capabilities file that removes the built-ins which leave the engine",
-  "install, upgrade and recovery of the pod in a cluster"
+  "the pod: the engine's file ran as a second program on one rented machine, not from the image, without the pod's user, limits and mounts",
+  "install, upgrade and recovery of the pod in a cluster",
+  "the service as a program: its code ran inside the test program, with a store in memory and with keys, tokens and signed policies made for the test; no HTTP front, no database, no real issuer",
+  "questions that come at the same time, and chance: one question at a time, and no case was played twice",
+  "that the lines about the engine's own answer hold for the adapter's question: in 55 cases the test program sent the same bytes once more itself, and those lines are judged on that second question",
+  "the deadline of one second that the code sets: that the adapter stops at its deadline was tried twice, with half a second, and no case ran with one",
+  "the limit of 30 seconds for an answer from memory: one was given within a tenth of a second, and one had ended after three seconds",
+  "a caller that cancels, and two organizations with two policies at the same time",
+  "whether a paused engine read a question that had reached it",
+  "the seconds that a decision of the service is good for: they were neither compared nor recorded",
+  "the reason code of an allow through the service: the service answers null, and the test program writes ALLOW in its place before it compares and records",
+  "more than 1,024 answers kept in memory",
+  "a token from an unknown issuer",
+  "a bundle made by hand, past src/planeon_trust/common/engine_bundle.py",
+  "the bundles that the engine was given: the record has only the revision that the engine names in its answers",
+  "the engine's own log and the service's own audit entry: neither is in the record",
+  "the log of one probe of tests/engine/author_probes.py: the file with its text is not published, only the test program's note on it is",
+  "that every compared value rests on recorded bytes: some rest on the word of the service, or on the counters and the clock of the test program, tests/engine/run_opa_engine.py",
+  "the darwin/arm64 file against the sealed cases, and that is what NOT_RUN means there: it answered the made-up cases of tests/engine/made_up_set.py only, as a rehearsal",
+  "whether the run command takes a capabilities file that removes the built-ins which leave the engine"
  ],
  "signatures": "NOT_VERIFIED",
  "startLine": [
@@ -36,6 +52,6 @@
   "--bundle",
   "/var/run/planeon/engine/bundle.tar.gz"
  ],
- "vectors": null,
+ "vectors": "fad0288be1461f51078eb726ef0b9856d6b47ad4a9769156b5d040401a0da1de",
  "version": "1.23.3"
 }

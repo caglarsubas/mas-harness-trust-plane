@@ -1,0 +1,65 @@
+{
+ "endCode": 0,
+ "leavingCounted": {
+  "connection": 1,
+  "datagram": 1,
+  "name lookup": 1
+ },
+ "machine": {
+  "cpus": 4,
+  "machine": "x86_64",
+  "memoryKiB": 15336032,
+  "release": "7.0.0-1017-gcp",
+  "system": "Linux"
+ },
+ "nameServersPassedOver": 0,
+ "seconds": 249.6,
+ "software": {
+  "packages": {
+   "cffi": {
+    "files": 25,
+    "sha256": "5a9b2d63adc4017ba8a846d91afb305badf395d5282af6fa3623a3b0a6006fe9",
+    "version": "2.1.0"
+   },
+   "cryptography": {
+    "files": 109,
+    "sha256": "398a274e005d3265b709d0f74fbb200d5f582f47e21216d54c8ba779928540d0",
+    "version": "49.0.0"
+   },
+   "planeon-harness-sdk": {
+    "files": 34,
+    "sha256": "e36376c751665ec06f6ce51d800be65e5557a56cd90e71bdfc8027b03af3f4ae",
+    "version": "0.1.0"
+   },
+   "pycparser": {
+    "files": 8,
+    "sha256": "db8469bd2a607640b275870db65ee3fbc987868b37bdeef15a5c284d7484cf96",
+    "version": "3.0"
+   }
+  },
+  "python": "CPython 3.12.3"
+ },
+ "state": "ALL_PASSED",
+ "steps": [
+  {
+   "atSecond": 0.2,
+   "step": "digests"
+  },
+  {
+   "atSecond": 0.2,
+   "step": "only loopback"
+  },
+  {
+   "atSecond": 94.8,
+   "step": "stand-in tests"
+  },
+  {
+   "atSecond": 95.4,
+   "step": "leaving was tried"
+  },
+  {
+   "atSecond": 249.6,
+   "step": "run"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "revision": "@FIRST_19_CHARACTERS@",
+  "rego_version": 1,
+  "roots": [
+    ""
+  ]
+}

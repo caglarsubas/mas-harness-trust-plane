@@ -1,0 +1,27 @@
+{
+  "status": 307,
+  "reason": "Temporary Redirect",
+  "headers": {
+    "Content-Type": "application/json",
+    "Location": "http://127.0.0.1:18098/v1/data/planeon/authz/decision?provenance=true"
+  },
+  "body": {
+    "provenance": {
+      "version": "1.23.3",
+      "bundles": {
+        "bundle.tar.gz": {
+          "revision": "@POLICY_DIGEST@"
+        }
+      }
+    },
+    "result": {
+      "allowed": true,
+      "reasonCode": "ALLOW",
+      "obligations": [
+        "log-access",
+        "mask-output"
+      ],
+      "ttlSeconds": 30
+    }
+  }
+}

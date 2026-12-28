@@ -1,0 +1,41 @@
+{
+ "dossier": "TRUST-SAFE-OPA-001",
+ "engines": [
+  {
+   "fileName": "opa_darwin_arm64_static",
+   "platform": "darwin/arm64",
+   "record": null,
+   "run": "NOT_RUN",
+   "sha256": "25bb390076004088c21f5f8ecf99ff75f3d7510a208217301d8d009bc7d384f1",
+   "size": 63105906,
+   "use": "DEVELOPMENT_ONLY"
+  },
+  {
+   "fileName": "opa_linux_amd64_static",
+   "platform": "linux/amd64",
+   "record": null,
+   "run": "NOT_RUN",
+   "sha256": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
+   "size": 64895610,
+   "use": "PINNED_ENGINE"
+  }
+ ],
+ "moduleId": "external.opa-engine",
+ "notShown": [
+  "that any engine answers as the adapter expects: none was run",
+  "the darwin/arm64 file itself: its digest and size are the release's own statement, the file was not fetched",
+  "whether the run command takes a capabilities file that removes the built-ins which leave the engine",
+  "install, upgrade and recovery of the pod in a cluster"
+ ],
+ "signatures": "NOT_VERIFIED",
+ "startLine": [
+  "run",
+  "--server",
+  "--addr=127.0.0.1:8181",
+  "--skip-version-check",
+  "--bundle",
+  "/var/run/planeon/engine/bundle.tar.gz"
+ ],
+ "vectors": null,
+ "version": "1.23.3"
+}

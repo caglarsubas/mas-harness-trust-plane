@@ -1,0 +1,7 @@
+{
+  "revision": "@UPPER_CASE_HEX@",
+  "rego_version": 1,
+  "roots": [
+    ""
+  ]
+}
