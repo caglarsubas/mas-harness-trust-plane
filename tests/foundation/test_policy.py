@@ -7,6 +7,7 @@ import unittest
 from datetime import timedelta
 from pathlib import Path
 
+from planeon_trust.common.canonical import CanonicalError
 from planeon_trust.common.policy import PolicyDenied, PolicyManager, verify_policy_artifact
 
 from tests.foundation.support import FIXTURES, NOW, document
@@ -68,6 +69,21 @@ class PolicyTests(unittest.TestCase):
             manager.rollback("acme.one", now=NOW)
         with self.assertRaisesRegex(PolicyDenied, "POLICY_EXPIRED"):
             verify_policy_artifact(FIXTURES / "v1" / "policy-artifact.json", FIXTURES / "policy-keyset.json", now=NOW + timedelta(days=600))
+
+    def test_revocation_takes_one_spelling_and_says_what_it_met(self):
+        manager = PolicyManager()
+        first = manager.activate(FIXTURES / "v1" / "policy-artifact.json", FIXTURES / "policy-keyset.json", now=NOW)
+        second = manager.activate(FIXTURES / "v2" / "policy-artifact.json", FIXTURES / "policy-keyset.json", now=NOW)
+        letters = second.policy_digest[7:]
+        for value in ("sha256:" + letters.upper(), "SHA256:" + letters, letters, f"sha256:{letters[:62]} ", f"sha256:{letters}\n", f"sha256: {letters[1:]}", None):
+            with self.subTest(value=value), self.assertRaises(CanonicalError):
+                manager.revoke("acme.one", value)
+        self.assertEqual(manager.active("acme.one", now=NOW), second)
+        self.assertIs(manager.revoke("acme.one", "sha256:" + "0" * 64), False)
+        self.assertIs(manager.revoke("acme.two", second.policy_digest), False)
+        self.assertIs(manager.revoke("acme.one", first.policy_digest), True)
+        self.assertIs(manager.revoke("acme.one", second.policy_digest), True)
+        self.assertIs(manager.revoke("acme.one", second.policy_digest), False)
 
     def test_active_policy_expiry_clears_cache_hook(self):
         changes: list[str] = []

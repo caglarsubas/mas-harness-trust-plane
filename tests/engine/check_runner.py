@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planeon_trust.common import opa
 from planeon_trust.common.opa import OpaClient, OpaDenied
-from tests.engine import made_up_set, run_opa_engine as runner, vectors
+from tests.engine import author_probes, made_up_set, run_opa_engine as runner, vectors
 from tests.engine.case_run import run_set
 
 
@@ -132,6 +132,45 @@ class RunnerTests(unittest.TestCase):
             OpaClient(transport=lambda body, _: runner.replay(failed, body)).evaluate(question("view"), policy_digest=only.digest)
         with self.assertRaises(runner.RunRefused):
             OpaClient(transport=lambda body, _: runner.replay(answered, body)).evaluate(question("edit"), policy_digest=only.digest)
+
+
+    def test_a_refusal_at_the_wire_replays_under_its_own_name(self) -> None:
+        large = policy(view={**ALLOW, "obligations": ["x" * 100] * 1000})
+        self.engine.start(large)
+        self.assertEqual(self.session.ask(question("view"), large.digest)["refused"], "OPA_RESPONSE_INVALID")
+        entry = self.session.record[-1]
+        self.assertNotIn("response", entry)
+        with self.assertRaisesRegex(OpaDenied, "OPA_RESPONSE_INVALID"):
+            OpaClient(transport=lambda body, _: runner.replay(entry, body)).evaluate(question("view"), policy_digest=large.digest)
+
+
+class AuthorProbeTests(unittest.TestCase):
+    """The stand-in plays the engine that the probes want; so these tests are about the probes, not about an engine."""
+
+    def play(self, program=STUB):
+        runner.require_isolated()
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "author-probes.json"
+            author_probes.write(out, program, "0" * 64)
+            return json.loads(out.read_text(encoding="utf-8"))
+
+    def test_every_probe_is_played_past_the_maker_and_counted(self) -> None:
+        document = self.play()
+        self.assertEqual({name: entry for name, entry in document["probes"].items() if not entry["asWanted"]}, {})
+        control, comment, schema, own, another = (document["probes"][name] for name in author_probes.WANTED)
+        self.assertEqual([entry["shown"]["attempts"] for entry in (control, comment, schema, own, another)], ["some", "none", "none", "none", "none"])
+        self.assertIn("made-up parse error", comment["shown"]["log"])
+        self.assertEqual({entry["shown"]["right digest"] for entry in (schema, own, another)}, {"ALLOWED"})
+        self.assertEqual(document["builtIns"], {"names": ["http.send", "plus", "rand.intn"], "changing": ["http.send", "rand.intn"], "changingAndNotRefused": ["rand.intn"]})
+
+    def test_another_end_and_a_probe_that_could_not_be_played_are_shown(self) -> None:
+        document = self.play(["/usr/bin/false"])
+        self.assertEqual([document["probes"][name]["asWanted"] for name in author_probes.WANTED], [False, True, False, False, False])
+        self.assertIn("end code 1", document["builtIns"]["void"])
+        with mock.patch.object(runner, "port_open", return_value=True):
+            document = self.play()
+        self.assertFalse(any(entry["asWanted"] for entry in document["probes"].values()))
+        self.assertIn("already listens", document["probes"]["a comment between http and .send"]["shown"]["void"])
 
 
 class MadeUpSetTests(unittest.TestCase):
@@ -290,6 +329,8 @@ class CutRunTests(unittest.TestCase):
         self.assertEqual(seen, ["RUN NOT ENDED" + first + "".join(lines[:number]) for number in (1, 2, 3)])
         self.assertEqual(self.running.read_text(encoding="ascii"), "RUN HAS ENDED" + first + "".join(lines))
         self.assertEqual([entry["verdict"] for entry in json.loads((self.folder / "record.json").read_text())["cases"]], ["PASSED"] * 3)
+        probes = json.loads((self.folder / "author-probes.json").read_text())
+        self.assertEqual((probes["engine"], {entry["asWanted"] for entry in probes["probes"].values()}), (self.digest, {True}))
 
     def test_an_error_in_the_middle_or_at_the_record_is_no_end(self) -> None:
         def breaks(found, program, done):

@@ -15,6 +15,7 @@ import re
 import struct
 import sys
 import tarfile
+import tempfile
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,8 +27,13 @@ from .policy import PolicyDenied, VerifiedPolicy, _path, _regular_bytes, verify_
 
 MAXIMUM_MEMBER_BYTES = 262144
 STORED_BLOCK = 65535
-# Rego names that leave the engine. The search is by text, comments included: a harmless use is refused too.
-REACHES_OUT = re.compile(r"(?<![A-Za-z0-9_])(?:(?:http|net|opa)\s*[.\[]|(?:match|verify)_schema(?![A-Za-z0-9_]))")
+# What a policy may not have: names that leave the engine, print (it writes the question into the engine's log), schemas
+# from an address, and the package where the engine keeps the names of its bundles. The search is by text, comments
+# included: a harmless use is refused too. GAP is what may stand between two parts of a name: blanks and comments.
+GAP = r"(?:\s|#[^\n]*\n)"
+FORBIDDEN = re.compile(
+    rf"(?<![A-Za-z0-9_])(?:(?:http|net|opa){GAP}*[.\[]|print{GAP}*\(|(?:(?:match|verify)_schema|(?i:schemas)|package{GAP}+system)(?![A-Za-z0-9_]))"
+)
 
 
 class EngineBundleError(ValueError):
@@ -59,9 +65,9 @@ def _require_module(path: str, body: bytes) -> None:
         raise EngineBundleError(f"policy file is not acceptable: {path}") from exc
     if any(part.startswith(".") for part in path.split("/")) or not 1 <= len(body) <= MAXIMUM_MEMBER_BYTES:
         raise EngineBundleError(f"policy file is not acceptable: {path}")
-    found = REACHES_OUT.search(text)
+    found = FORBIDDEN.search(text)
     if found is not None:
-        raise EngineBundleError(f"policy may not reach out of the engine: {path} uses {found.group(0)!r}")
+        raise EngineBundleError(f"policy may not reach out of its own place: {path} uses {found.group(0)!r}")
 
 
 def _require_data(data: bytes) -> None:
@@ -69,13 +75,13 @@ def _require_data(data: bytes) -> None:
         document = load_json_bytes(data, maximum=MAXIMUM_MEMBER_BYTES)
     except JsonContractError as exc:
         raise EngineBundleError("data.json is not acceptable") from exc
-    if not isinstance(document, dict) or "planeon" in document:
-        raise EngineBundleError("data.json must be an object without the member planeon")
+    if not isinstance(document, dict) or not {"planeon", "system"}.isdisjoint(document):
+        raise EngineBundleError("data.json must be an object without the members planeon and system")
 
 
 def _archive(content: list[tuple[str, bytes]]) -> bytes:
     stream = io.BytesIO()
-    with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as archive:
+    with tarfile.open(fileobj=stream, mode="w", format=tarfile.PAX_FORMAT) as archive:
         for name, body in content:
             member = tarfile.TarInfo(name)
             member.size, member.mode = len(body), 0o444
@@ -108,9 +114,12 @@ def build_engine_bundle(artifact_path: Path, keyset_path: Path, *, now: datetime
 
 def write_engine_bundle(artifact_path: Path, keyset_path: Path, target: Path, *, now: datetime) -> dict[str, object]:
     policy, data = build_engine_bundle(artifact_path, keyset_path, now=now)
-    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0), 0o444)
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".engine-bundle-") as folder:
+        whole = Path(folder) / "bundle"
+        descriptor = os.open(whole, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0), 0o444)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+        os.link(whole, target)  # the whole file or none, and never over another one
     return {
         "organizationId": policy.organization_id,
         "revision": policy.policy_digest,

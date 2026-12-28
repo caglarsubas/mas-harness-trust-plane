@@ -8,6 +8,26 @@ from pathlib import Path
 from tests.foundation.support import ROOT
 
 
+ENGINE_CONTAINER = '''          image: {{ include "policy-decision.opaImage" . | quote }}
+          args: ["run", "--server", "--addr=127.0.0.1:8181", "--skip-version-check", "--bundle", "/var/run/planeon/engine/bundle.tar.gz"]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: engine-bundle, mountPath: /var/run/planeon/engine, readOnly: true}
+            - {name: opa-tmp, mountPath: /tmp}
+'''
+POD_SETTINGS = '''      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+'''
+
+
 class MigrationHelmTests(unittest.TestCase):
     def test_postgres_roles_rls_least_privilege_and_append_only(self):
         sql = (ROOT / "migrations/policy/001_foundation.sql").read_text(encoding="utf-8")
@@ -71,7 +91,19 @@ class MigrationHelmTests(unittest.TestCase):
             re.findall(r"^\s+args: (\[.*\])$", engine, re.MULTILINE),
             ['["run", "--server", "--addr=127.0.0.1:8181", "--skip-version-check", "--bundle", "/var/run/planeon/engine/bundle.tar.gz"]'],
         )
-        self.assertNotIn("env:", engine)
+        self.assertEqual(engine.split("{{- end }}", 1)[0], ENGINE_CONTAINER)
+
+    def test_nothing_opens_the_pod(self):
+        deployment = (ROOT / "deploy/helm/policy-decision/templates/deployment.yaml").read_text(encoding="utf-8")
+        pod = deployment.split("    spec:\n", 1)[1].split("      containers:\n", 1)[0]
+        self.assertEqual(pod, POD_SETTINGS)
+        for word in ("hostNetwork", "hostPID", "hostIPC", "hostPath", "hostPort", "hostAliases", "shareProcessNamespace", "privileged", "envFrom", "initContainers"):
+            self.assertNotIn(word, deployment)
+
+    def test_engine_needs_the_network_rule(self):
+        deployment = (ROOT / "deploy/helm/policy-decision/templates/deployment.yaml").read_text(encoding="utf-8")
+        engine = deployment.split("{{- if .Values.opa.enabled }}\n", 1)[1]
+        self.assertTrue(engine.startswith('{{- if not .Values.networkPolicy.enabled }}{{ fail "networkPolicy.enabled must be true when OPA is enabled" }}{{ end }}\n        - name: opa\n'))
 
     def test_engine_bundle_reference_is_optional_until_the_engine_is_enabled(self):
         chart = ROOT / "deploy/helm/policy-decision"

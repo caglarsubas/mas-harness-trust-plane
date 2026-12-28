@@ -1,7 +1,8 @@
 """A stand-in program for testing the runner itself. It is not a policy engine and proves nothing about one.
 
 It takes the start lines of a vector set, loads bundles or plain files without reading any Rego, and answers
-from data.json: {"stub": {action: result, "slow" or "undefined"}}.
+from data.json: {"stub": {action: result, "slow" or "undefined"}}. For the author's probes, whose data has no such
+member, it looks for a few words in the policy's text and plays the engine that those probes want.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 import time
@@ -21,8 +23,19 @@ def bundle(path: str) -> dict[str, bytes]:
         return {item.name: archive.extractfile(item).read() for item in archive.getmembers()}
 
 
+def as_wanted(policy: bytes) -> dict[str, object]:
+    """No Rego is read here: words only."""
+    if re.search(rb"http\s*#", policy):
+        raise SystemExit("made-up parse error")
+    called = re.search(rb'http\.send\(.*"url": "([^"]+)"', policy)
+    return {"default": {"allowed": True, "reasonCode": "ALLOW", "obligations": [], "ttlSeconds": 0}} if called is None else {"call": called[1].decode()}
+
+
 def main() -> None:
     line = sys.argv[1:]
+    if line == ["capabilities", "--current"]:
+        print(json.dumps({"builtins": [{"name": "plus"}, {"name": "rand.intn", "nondeterministic": True}, {"name": "http.send", "nondeterministic": True}]}))
+        return
     if line[:3] != ["run", "--server", "--addr=127.0.0.1:8181"]:
         raise SystemExit("unexpected start line")
     bundles = {line[at + 1]: bundle(line[at + 1]) for at, part in enumerate(line) if part == "--bundle"}
@@ -32,7 +45,9 @@ def main() -> None:
     else:
         with open(line[-1], "rb") as stream:
             data = stream.read()
-    answers = json.loads(data)["stub"]
+    held = json.loads(data)
+    policy = b"".join(files.get("policy.rego", b"") for files in bundles.values())
+    answers = as_wanted(policy) if b"decision := " in policy and "stub" not in held else held["stub"]
     if "--skip-version-check" not in line:
         try:
             urllib.request.urlopen("http://version.example.test/", timeout=1).read()
@@ -52,7 +67,13 @@ def main() -> None:
 
         def do_POST(self) -> None:
             question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["input"]
-            answer = answers.get(question["action"], answers["default"])
+            if "call" in answers:
+                try:
+                    urllib.request.urlopen(answers["call"], timeout=1).read()
+                except OSError:
+                    pass
+            deny = {"allowed": False, "reasonCode": "DEFAULT_DENY", "obligations": [], "ttlSeconds": 0}
+            answer = answers.get(question["action"], answers.get("default", deny))
             if answer == "slow":
                 time.sleep(1.5)
                 answer = answers["default"]

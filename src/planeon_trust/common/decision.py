@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 from typing import Any, Mapping
 
 from .cache import CacheKey, DecisionCache
-from .canonical import CanonicalError, digest_json, opaque_digest
+from .canonical import digest_json, opaque_digest
 from .identity import IdentityDenied, IdentityVerifier, contains_tenant_identity
-from .opa import OpaClient, OpaDenied, OpaDecision
+from .opa import READINESS_ACTION, OpaClient, OpaDenied, OpaDecision
 from .policy import PolicyDenied, PolicyManager, VerifiedPolicy
 from .storage import AtomicMemoryStore, StorageDenied
 from .time import render_timestamp, require_now
@@ -35,7 +35,7 @@ def _bounded_json(value: object, *, depth: int = 0) -> bool:
     if isinstance(value, int) and not isinstance(value, bool):
         return -(2**53) < value < 2**53
     if isinstance(value, str):
-        return len(value.encode("utf-8")) <= 4096
+        return len(value.encode("utf-8", "replace")) <= 4096  # decide() refuses what is no text
     if isinstance(value, list):
         return len(value) <= MAX_COLLECTION_ITEMS and all(_bounded_json(item, depth=depth + 1) for item in value)
     if isinstance(value, dict):
@@ -48,12 +48,12 @@ def _bounded_json(value: object, *, depth: int = 0) -> bool:
 
 
 def validate_request(raw: object) -> dict[str, object]:
-    if not isinstance(raw, dict) or set(raw) != {"action", "resource", "attributes", "mutation"}:
-        raise DecisionDenied("REQUEST_MALFORMED")
     if contains_tenant_identity(raw):
         raise DecisionDenied("CALLER_TENANT_FORBIDDEN")
+    if not isinstance(raw, dict) or set(raw) != {"action", "resource", "attributes", "mutation"}:
+        raise DecisionDenied("REQUEST_MALFORMED")
     action, resource, attributes, mutation = raw["action"], raw["resource"], raw["attributes"], raw["mutation"]
-    if not isinstance(action, str) or not action or len(action) > 128:
+    if not isinstance(action, str) or not action or len(action) > 128 or action == READINESS_ACTION:
         raise DecisionDenied("REQUEST_MALFORMED")
     if not isinstance(resource, dict) or set(resource) != {"kind", "id"}:
         raise DecisionDenied("REQUEST_MALFORMED")
@@ -107,6 +107,9 @@ class DecisionService:
         try:
             request_digest = digest_json(request)
             subject_digest = opaque_digest(admitted.subject_id)
+        except ValueError as exc:  # half of a surrogate pair somewhere in the question
+            raise DecisionDenied("REQUEST_MALFORMED") from exc
+        try:
             key = CacheKey(admitted.organization_id, subject_digest, request_digest, policy.policy_digest)
             outcome: OpaDecision | None = None
             cache_hit = False
@@ -128,6 +131,7 @@ class DecisionService:
                     },
                     policy_digest=policy.policy_digest,
                 )
+                self._require_still_active(admitted.organization_id, policy, current)
                 if outcome.allowed and request["mutation"] is False:
                     self.cache.put(
                         key,
@@ -185,6 +189,15 @@ class DecisionService:
         except StorageDenied as exc:
             raise DecisionDenied("AUDIT_COMMIT_FAILED") from exc
         return response
+
+    def _require_still_active(self, organization_id: str, asked: VerifiedPolicy, now: datetime) -> None:
+        """The policy may have been revoked or replaced while the engine worked. Its answer then counts no more."""
+        try:
+            active = self.policies.active(organization_id, now=now)
+        except PolicyDenied as exc:
+            raise OpaDenied("OPA_POLICY_MISMATCH") from exc
+        if active.policy_digest != asked.policy_digest:
+            raise OpaDenied("OPA_POLICY_MISMATCH")
 
     @staticmethod
     def _response(

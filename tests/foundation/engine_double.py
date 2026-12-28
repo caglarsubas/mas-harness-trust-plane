@@ -70,10 +70,12 @@ class ScriptedEngine:
         self.addresses: list[tuple[str, int]] = []
         self.requests: list[bytes] = []
         self.timeouts: list[float] = []
+        self.connect_timeouts: list[float | None] = []
         self.on_receive = lambda: None
 
     def connect(self, address, timeout=None, *_args, **_kwargs):
         self.addresses.append((address[0], address[1]))
+        self.connect_timeouts.append(timeout)
         return ScriptedConnection(self)
 
     def answer(self, request: bytes) -> bytes:

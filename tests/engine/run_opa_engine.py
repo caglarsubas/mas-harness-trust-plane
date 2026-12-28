@@ -11,7 +11,8 @@ counts, case ids and unknown words only.
 `digests SET --seal DIGEST [--engine FILE]` starts nothing either. It prints one line: the digests of the set, of the
 four adapter files and of the engine file. `run` prints the same line before its first start.
 `run` writes the record once, at its end. Beside it, verdicts-running.txt gets one line for each finished case at once,
-and its first line says whether the run has ended.
+and its first line says whether the run has ended. Then the probes of the adapter's author run, which are no part of
+the set, and author-probes.json gets their outcome.
 """
 
 from __future__ import annotations
@@ -56,8 +57,8 @@ ENGINES = {item["sha256"]: (item["platform"], item["use"]) for item in RECORD["e
 FORBIDDEN = b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
 
 
-class RunRefused(RuntimeError):
-    pass
+class RunRefused(BaseException):
+    """Not an Exception: the adapter turns every Exception into a refusal of its own, and would hide this one."""
 
 
 def require_isolated() -> None:
@@ -312,6 +313,9 @@ class Session:
             shipped, opa.socket = opa.socket, self.sockets  # type: ignore[assignment]
             try:
                 status, answer = direct(body, timeout)
+            except OpaDenied as exc:
+                entry["failure"] = exc.reason_code
+                raise
             except Exception as exc:
                 entry["failure"] = type(exc).__name__
                 raise
@@ -360,7 +364,8 @@ def replay(entry: Mapping[str, object], question: bytes) -> tuple[int, bytes]:
     if base64.b64decode(str(entry["request"])) != question:
         raise RunRefused("the question differs from the recorded one")
     if "failure" in entry:
-        raise OSError(str(entry["failure"]))
+        failure = str(entry["failure"])
+        raise OpaDenied(failure) if failure.startswith("OPA_") else OSError(failure)
     return int(str(entry["status"])), base64.b64decode(str(entry["response"]))
 
 
@@ -417,6 +422,7 @@ class RunningVerdicts:
 
 
 def run(root: Path, seal: str, program: Path, out: Path) -> int:
+    from tests.engine import author_probes
     from tests.engine.case_run import run_set
 
     require_isolated()
@@ -424,8 +430,8 @@ def run(root: Path, seal: str, program: Path, out: Path) -> int:
     here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
     if here != wanted:
         raise RunRefused(f"this engine file is for {wanted}, not for {here}")
-    running = out.with_name(RunningVerdicts.NAME)
-    if out.exists() or running.exists():
+    running, probes = out.with_name(RunningVerdicts.NAME), out.with_name("author-probes.json")
+    if out.exists() or running.exists() or probes.exists():
         raise RunRefused("a record exists already")
     found = vectors.load_set(root, seal, chart_start_line("<bundle>"))
     before = digests(found, digest)
@@ -437,6 +443,7 @@ def run(root: Path, seal: str, program: Path, out: Path) -> int:
         lines.end()
     finally:
         lines.close()
+    author_probes.write(probes, [str(program.resolve())], digest)
     print(json.dumps(verdicts(results), indent=1))
     return 0 if all(entry["verdict"] == "PASSED" for entry in results) else 1
 
@@ -473,9 +480,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if name == "digests":
             command.add_argument("--engine", type=Path)
     options = parser.parse_args(arguments)
-    if options.command == "check":
-        return check(options.set, options.seal)
     try:
+        if options.command == "check":
+            return check(options.set, options.seal)
         if options.command == "digests":
             return show_digests(options.set, options.seal, options.engine)
         return run(options.set, options.seal, options.engine, options.out)

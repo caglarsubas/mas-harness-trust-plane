@@ -9,8 +9,15 @@ from pathlib import Path
 from typing import Any
 
 
+MAXIMUM_DEPTH = 64
+
+
 class JsonContractError(ValueError):
     pass
+
+
+class JsonNumberError(JsonContractError):
+    """A whole number with more digits than Python reads (4300)."""
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -22,13 +29,34 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _whole_number(text: str) -> int:
+    try:
+        return int(text)
+    except ValueError as exc:
+        raise JsonNumberError("JSON number is too long") from exc
+
+
+def _no_number(text: str) -> None:
+    raise JsonContractError(f"{text} is no JSON")
+
+
+def _require_shallow(value: object) -> None:
+    """Later readers walk the value by calling themselves; this one does not."""
+    level = [value] if isinstance(value, (dict, list)) else []
+    for _ in range(MAXIMUM_DEPTH):
+        level = [child for item in level for child in (item.values() if isinstance(item, dict) else item) if isinstance(child, (dict, list))]
+    if level:
+        raise JsonContractError("JSON input is nested too deeply")
+
+
 def load_json_bytes(data: bytes, *, maximum: int = 65536) -> Any:
     if not isinstance(data, bytes) or not data or len(data) > maximum:
         raise JsonContractError("JSON input size is invalid")
     try:
-        value = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object)
+        value = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_int=_whole_number, parse_constant=_no_number)
     except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise JsonContractError("JSON input is malformed") from exc
+    _require_shallow(value)
     return value
 
 

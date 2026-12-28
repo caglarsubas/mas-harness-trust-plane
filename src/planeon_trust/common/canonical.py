@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 from typing import Any
 
 from planeon_harness.runtime.canonical import canonical_json as _sdk_canonical_json
 from planeon_harness.runtime.canonical import sha256_digest as _sdk_sha256_digest
+
+
+_DIGEST = re.compile("sha256:[0-9a-f]{64}")
 
 
 class CanonicalError(ValueError):
@@ -32,12 +36,9 @@ def digest_json(value: Any) -> str:
 
 
 def require_digest(value: object, field: str) -> str:
-    if not isinstance(value, str) or len(value) != 71 or not value.startswith("sha256:"):
+    """Digests are compared letter by letter everywhere, so there is one spelling: lower case."""
+    if not isinstance(value, str) or _DIGEST.fullmatch(value) is None:
         raise CanonicalError(f"{field} must be a sha256 digest")
-    try:
-        bytes.fromhex(value[7:])
-    except ValueError as exc:
-        raise CanonicalError(f"{field} must be a sha256 digest") from exc
     return value
 
 

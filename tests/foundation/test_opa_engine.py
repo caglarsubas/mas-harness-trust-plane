@@ -83,6 +83,7 @@ class EngineTransportTests(unittest.TestCase):
         self.assertFalse(outcome["allowed"])
         self.assertEqual(outcome["reasonCode"], "OPA_UNAVAILABLE")
         self.assertLessEqual(clock["now"], 101.3)
+        self.assertEqual(engine.connect_timeouts, [1.0])
 
     def test_reading_stops_at_the_size_limit(self):
         engine = ScriptedEngine(b"x" * 1_000_000)
@@ -122,12 +123,18 @@ class EngineTransportTests(unittest.TestCase):
         self.assertEqual(outcome["reasonCode"], "OPA_UNAVAILABLE")
         self.assertEqual(len(calls), 1)
 
-    def test_only_a_literal_loopback_address_is_an_endpoint(self):
+    def test_only_the_engines_own_address_is_an_endpoint(self):
         path = "/v1/data/planeon/authz/decision"
         self.assertTrue(validate_endpoint("http://127.0.0.1:8181" + path))
-        for host in ("localhost", "opa", "192.0.2.1", "0.0.0.0"):
-            with self.subTest(host=host), self.assertRaises(ValueError):
-                validate_endpoint(f"http://{host}:8181{path}")
+        for place in (
+            "localhost:8181", "opa:8181", "192.0.2.1:8181", "0.0.0.0:8181", "127.0.0.2:8181", "127.255.255.254:8181", "[::1]:8181",
+            "[::1%eth0]:8181", "[::ffff:127.0.0.1]:8181", "127.0.0.1:8282", "127.0.0.1", "127.0.0.1:08181", "user\x40127.0.0.1:8181",
+        ):
+            with self.subTest(place=place), self.assertRaises(ValueError):
+                validate_endpoint(f"http://{place}{path}")
+        for value in ("HTTP://127.0.0.1:8181" + path, f"http://127.0.0.1:8181{path}?", f"http://127.0.0.1:8181{path}#", f" http://127.0.0.1:8181{path}", None, 1):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_endpoint(value)
 
 
 class EngineBindingTests(unittest.TestCase):
@@ -192,6 +199,46 @@ class EngineBindingTests(unittest.TestCase):
             self.assertTrue(decide(service)["allowed"])
             engine.body = {"result": DENY, "provenance": provenance(V2)}
             self.assertTrue(is_ready(service))
+
+
+class PolicyChangeTests(unittest.TestCase):
+    """The active policy may change while the engine works on a question."""
+
+    def ask_while(self, change):
+        engine = ScriptedEngine({"result": ALLOW, "provenance": provenance(V1)})
+        service, policies, cache = core()
+
+        def once():
+            engine.on_receive = lambda: None
+            change(policies)
+
+        engine.on_receive = once
+        with engine.installed():
+            return decide(service), cache, service
+
+    @staticmethod
+    def replace(policies):
+        policies.activate(FIXTURES / "v2" / "policy-artifact.json", KEYSET, now=NOW)
+
+    def test_allow_of_a_policy_revoked_meanwhile_is_refused_and_not_kept(self):
+        outcome, cache, service = self.ask_while(lambda policies: policies.revoke("acme.one", V1))
+        self.assertEqual((outcome["allowed"], outcome["reasonCode"], outcome["policyDigest"]), (False, "OPA_POLICY_MISMATCH", V1))
+        self.assertFalse(cache.snapshot())
+        self.assertEqual([item["allowed"] for item in service.store.snapshot().decisions], [False])
+
+    def test_allow_of_a_policy_replaced_meanwhile_is_refused_and_not_kept(self):
+        outcome, cache, _ = self.ask_while(self.replace)
+        self.assertEqual((outcome["allowed"], outcome["reasonCode"]), (False, "OPA_POLICY_MISMATCH"))
+        self.assertFalse(cache.snapshot())
+
+    def test_allow_counts_if_the_same_policy_is_active_again(self):
+        def there_and_back(policies):
+            self.replace(policies)
+            policies.rollback("acme.one", now=NOW)
+
+        outcome, cache, _ = self.ask_while(there_and_back)
+        self.assertTrue(outcome["allowed"], outcome["reasonCode"])
+        self.assertEqual([key.policy_digest for key, _ in cache.snapshot()], [V1])
 
 
 class EngineReadinessTests(unittest.TestCase):

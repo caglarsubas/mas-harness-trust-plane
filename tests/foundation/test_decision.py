@@ -36,7 +36,7 @@ class DecisionTests(unittest.TestCase):
 
     def test_caller_tenant_and_unknown_fields_are_denied(self):
         core, *_ = service()
-        for request, reason in [({**REQUEST, "organizationId": "acme.two"}, "REQUEST_MALFORMED"), ({**REQUEST, "attributes": {"tenantId": "acme.two"}}, "CALLER_TENANT_FORBIDDEN")]:
+        for request, reason in [({**REQUEST, "organizationId": "acme.two"}, "CALLER_TENANT_FORBIDDEN"), ({**REQUEST, "attributes": {"tenantId": "acme.two"}}, "CALLER_TENANT_FORBIDDEN"), ({**REQUEST, "extra": 1}, "REQUEST_MALFORMED")]:
             with self.subTest(reason=reason), self.assertRaisesRegex(DecisionDenied, reason):
                 core.decide(tokens()["RS256"], request, now=NOW)
 
@@ -58,6 +58,34 @@ class DecisionTests(unittest.TestCase):
         self.assertIsNone(small.get(one, now=NOW))
         self.assertIsNone(small.get(two, now=NOW + timedelta(seconds=2)))
         self.assertLessEqual(len(cache.snapshot()), 1024)
+
+    def test_text_that_is_no_text_and_the_reserved_action_are_malformed(self):
+        core, *_, fake = service()
+        half = "\ud800"
+        for name, change in {
+            "action": {"action": half}, "resource kind": {"resource": {"kind": half, "id": "one"}}, "resource id": {"resource": {"kind": "dataset", "id": half}},
+            "attribute name": {"attributes": {half: 1}}, "attribute value": {"attributes": {"a": [half]}}, "ready check": {"action": "planeon.readiness.probe"},
+        }.items():
+            with self.subTest(name=name), self.assertRaisesRegex(DecisionDenied, "REQUEST_MALFORMED"):
+                core.decide(tokens()["RS256"], {**REQUEST, **change}, now=NOW)
+        self.assertEqual(fake.calls, 0)
+
+    def test_what_is_kept_for_whom_and_until_when(self):
+        core, _, cache, _, fake = service()
+        ask = lambda seconds=0, **change: core.decide(tokens()["RS256"], {**REQUEST, **change}, now=NOW + timedelta(seconds=seconds))
+        ask(mutation=True)
+        self.assertEqual(cache.snapshot(), ())
+        first = ask()
+        self.assertEqual([ask(second)["expiresAt"] for second in (1, 3)], [first["expiresAt"]] * 2)
+        self.assertEqual(fake.calls, 2)
+        for count, change in enumerate(({"attributes": {"purpose": "other"}}, {"attributes": {}}, {"action": "source.list"}, {"resource": {"kind": "dataset", "id": "other"}}), 3):
+            with self.subTest(change=change):
+                ask(**change)
+                self.assertEqual(fake.calls, count)
+        allow = document(FIXTURES / "opa-results.json")["allow"]
+        core, _, cache, _, fake = service(FakeOpa(body={"result": {**allow["result"], "ttlSeconds": 0}}))
+        self.assertTrue(core.decide(tokens()["RS256"], REQUEST, now=NOW)["allowed"])
+        self.assertEqual(cache.snapshot(), ())
 
     def test_explicit_deny_and_opa_failures_never_allow(self):
         denial = document(FIXTURES / "opa-results.json")["deny"]

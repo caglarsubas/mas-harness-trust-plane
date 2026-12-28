@@ -37,6 +37,7 @@ spec:
           livenessProbe: {httpGet: {path: /health/live, port: http}, initialDelaySeconds: 5, periodSeconds: 10}
           readinessProbe: {httpGet: {path: /health/ready, port: http}, initialDelaySeconds: 5, periodSeconds: 5}
 {{- if .Values.opa.enabled }}
+{{- if not .Values.networkPolicy.enabled }}{{ fail "networkPolicy.enabled must be true when OPA is enabled" }}{{ end }}
         - name: opa
           image: {{ include "policy-decision.opaImage" . | quote }}
           args: ["run", "--server", "--addr=127.0.0.1:8181", "--skip-version-check", "--bundle", "/var/run/planeon/engine/bundle.tar.gz"]
