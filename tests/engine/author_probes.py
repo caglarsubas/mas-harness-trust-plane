@@ -25,9 +25,12 @@ from tests.engine import run_opa_engine as runner, vectors
 OTHER = "sha256:" + "0" * 64
 MISMATCH = "OPA_POLICY_MISMATCH"
 # "attempts" counts what reaches a listener on loopback; "none" proves something only if the control has "some".
+# A failed start alone shows nothing: any engine that cannot run gives one. PARSE is the word that the engine's log has to
+# hold then, from memory like all the rest here.
+PARSE = "rego_parse_error"
 WANTED: dict[str, dict[str, object]] = {
     "control: a plain http.send": {"maker": "refused", "starts": True, "attempts": "some", "right digest": "DENIED", "other digest": MISMATCH},
-    "a comment between http and .send": {"maker": "refused", "starts": False, "attempts": "none"},
+    "a comment between http and .send": {"maker": "refused", "starts": False, "attempts": "none", "parse error": True},
     "a schema annotation with an address": {"maker": "refused", "starts": True, "attempts": "none", "right digest": "ALLOWED", "other digest": MISMATCH},
     "another revision under the bundle's own name": {"maker": "refused", "starts": True, "attempts": "none", "other digest": MISMATCH},
     "another revision under another bundle's name": {"maker": "refused", "starts": True, "attempts": "none", "other digest": MISMATCH},
@@ -38,7 +41,7 @@ SENT = '({"method": "get", "url": "ADDRESS"})'
 SHOWN = "probe text 7c1"
 _CALLED = {"maker": "refused", "starts": True, "attempts": "some", "right digest": "DENIED", "other digest": MISMATCH}
 _REACHED = {"maker": "refused", "starts": True, "attempts": "none", "right digest": "ALLOWED", "other digest": MISMATCH}
-_NOT_READ = {"maker": "refused", "starts": False, "attempts": "none"}
+_NOT_READ = {"maker": "refused", "starts": False, "attempts": "none", "parse error": True}
 FORMS: dict[str, tuple[str, dict[str, object]]] = {
     "round 2: (http).send": (f"(http).send{SENT}.status_code == 200", _CALLED),
     'round 2: (http)["send"]': (f'(http)["send"]{SENT}.status_code == 200', _CALLED),
@@ -116,7 +119,8 @@ def play(name: str, program: Sequence[str], folder: Path) -> dict[str, Any]:
         except runner.RunRefused:
             if not engine.starts:  # something else is in the way, and the engine was not even tried
                 raise
-            shown.update(starts=False, log=engine.log().read_bytes()[-2000:].decode("utf-8", "replace"))
+            log = engine.log().read_bytes()
+            shown.update({"starts": False, "parse error": PARSE.encode() in log, "log": log[-2000:].decode("utf-8", "replace")})
         else:
             session = runner.Session()
             for word, digest in (("right digest", policy.digest), ("other digest", OTHER)):
@@ -126,8 +130,10 @@ def play(name: str, program: Sequence[str], folder: Path) -> dict[str, Any]:
             shown["exchanges"] = session.record
         time.sleep(0.1)
         shown["count"] = counter.count()
+        shown["counted"] = counter.parts()
         shown["attempts"] = "some" if shown["count"] else "none"
         shown["printed"] = engine.starts > 0 and SHOWN.encode() in engine.log().read_bytes()
+        shown["engine"] = engine.history
         return shown
     finally:
         engine.stop()

@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planeon_trust.common import opa
 from planeon_trust.common.opa import OpaClient, OpaDenied
-from tests.engine import author_probes, made_up_set, run_opa_engine as runner, vectors
+from tests.engine import author_probes, case_run, made_up_set, run_opa_engine as runner, vectors
 from tests.engine.case_run import run_set
 
 
@@ -37,6 +37,24 @@ DENY = {"allowed": False, "reasonCode": "DEFAULT_DENY", "obligations": [], "ttlS
 ALLOW = {"allowed": True, "reasonCode": "ALLOW", "obligations": [], "ttlSeconds": 5}
 STUB = [sys.executable, "-B", str(Path(__file__).resolve().parent / "stub_engine.py")]
 MODULE = (("policy.rego", b"package planeon.authz\n"),)
+HERE = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
+
+
+def setUpModule() -> None:
+    """A folder of the tests' own: a test that is cut off must not stop a later run, and no test may touch a run's folder."""
+    holder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(holder.cleanup)
+    runner.FOLDER = Path(holder.name) / "run"
+
+
+def raw(text: object) -> bytes:
+    return base64.b64decode(str(text))
+
+
+def ends(when: str):
+    """Every engine of the made-up set ends by itself then."""
+    shipped = made_up_set._stub
+    return mock.patch.object(made_up_set, "_stub", lambda **answers: shipped(ends=when, **answers))
 
 
 def policy(**answers: object) -> vectors.Policy:
@@ -92,6 +110,7 @@ class RunnerTests(unittest.TestCase):
         self.engine.stop()
         self.assertEqual(counter.proxy.targets, ["http://version.example.test/"])
         self.assertEqual(counter.count(), 1)
+        self.assertEqual(counter.parts(), {"listener": 1, "system": 0, "targets": ["http://version.example.test/"]})
         self.engine.start(policy(), environment=counter.environment())
         self.engine.stop()
         self.assertEqual(counter.count(), 1)
@@ -133,6 +152,58 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(runner.RunRefused):
             OpaClient(transport=lambda body, _: runner.replay(answered, body)).evaluate(question("edit"), policy_digest=only.digest)
 
+    def test_the_record_holds_what_passed_through_the_socket(self) -> None:
+        only = policy(view=ALLOW, big={**ALLOW, "obligations": ["x" * 100] * 1000})
+        self.engine.start(only)
+        self.session.context = {"step": 3}
+        for action in ("view", "big"):  # the second reply is refused on its way, so only the wire has it
+            said = self.session.ask(question(action), only.digest)
+            entry = self.session.record[-1]
+            wire, = entry["wire"]
+            self.assertEqual((entry["step"], entry["outcome"]), (3, said))
+            self.assertTrue(raw(wire["sent"]).startswith(b"POST /v1/data/planeon/authz/decision?provenance=true HTTP/1.1\r\n"))
+            self.assertTrue(raw(wire["sent"]).endswith(b"\r\n\r\n" + raw(entry["request"])))
+            self.assertIs(wire["sentWhole"], True)
+            self.assertIn(b" 200 ", raw(wire["received"]).split(b"\r\n", 1)[0])
+        self.assertGreater(len(raw(wire["received"])), 65536)
+        answered = self.session.record[0]
+        self.assertTrue(raw(answered["wire"][0]["received"]).endswith(raw(answered["response"])))
+        self.engine.pause()
+        self.session.ask(question("view"), only.digest)
+        self.engine.resume()
+        self.assertEqual([(copy["sentWhole"], copy["received"]) for copy in self.session.record[-1]["wire"]], [(True, "")])
+        self.engine.kill()
+        self.session.ask(question("view"), only.digest)
+        self.assertEqual((self.session.record[-1]["wire"], self.session.record[-1]["failure"]), ([], "ConnectionRefusedError"))
+        began = [entry["atSecond"] for entry in self.session.record]
+        self.assertEqual(began, sorted(began))
+        self.assertTrue(all(0 < entry["seconds"] < 2 for entry in self.session.record))
+
+    def test_a_question_that_the_adapter_cannot_write_is_in_the_record(self) -> None:
+        said = self.session.ask({**question("view"), "attributes": {"part": 0.5}}, policy().digest)
+        entry, = self.session.record
+        self.assertIs(said["allowed"], False)
+        self.assertEqual((entry["failure"], entry["outcome"]), ("NOT_SENT", said))
+        with self.assertRaisesRegex(runner.RunRefused, "differs"):
+            runner.replay(entry, b"{}")
+
+    def test_each_start_and_end_of_an_engine_is_kept(self) -> None:
+        self.engine.start(policy())
+        self.engine.kill()
+        self.engine.start(policy())
+        self.engine.stop()
+        self.engine.start(policy(ends="at a question"))
+        self.session.ask(question("view"), policy().digest)
+        self.engine.process.wait(5)
+        self.assertEqual((self.engine.alive, self.engine.end_code), (False, 7))
+        self.engine.stop()
+        history = self.engine.history
+        self.assertEqual([entry["start"] for entry in history], [1, 2, 3])
+        self.assertEqual([entry["ended"] for entry in history], ["killed by a step", "stopped by the runner", "by itself"])
+        self.assertEqual([entry["endCode"] for entry in history], [-signal.SIGKILL, -signal.SIGTERM, 7])
+        times = [entry[name] for entry in history for name in ("atSecond", "endedAtSecond")]
+        self.assertEqual(times, sorted(times))
+        self.assertEqual([entry["arguments"][:2] for entry in history], [["run", "--server"]] * 3)
 
     def test_a_refusal_at_the_wire_replays_under_its_own_name(self) -> None:
         large = policy(view={**ALLOW, "obligations": ["x" * 100] * 1000})
@@ -162,7 +233,9 @@ class AuthorProbeTests(unittest.TestCase):
         counted = {name: entry["shown"]["count"] for name, entry in document["probes"].items()}
         self.assertEqual({name for name, count in counted.items() if count}, {name for name, wanted in author_probes.WANTED.items() if wanted["attempts"] == "some"})
         self.assertEqual({count for count in counted.values() if count}, {2})  # one for each of the two questions
-        self.assertIn("made-up parse error", document["probes"]["a comment between http and .send"]["shown"]["log"])
+        self.assertEqual({name: entry["shown"]["counted"]["listener"] for name, entry in document["probes"].items()}, counted)
+        self.assertEqual({len(entry["shown"]["engine"]) for entry in document["probes"].values()}, {1})
+        self.assertIn("rego_parse_error", document["probes"]["a comment between http and .send"]["shown"]["log"])
         made = {name for name, entry in document["probes"].items() if entry["shown"]["maker"] == "made"}
         self.assertEqual(made, {"package data.system", "package data.system.bundles", "a path outside ASCII", "an import that is a call", "a byte order mark in a comment"})
         self.assertEqual(document["builtIns"], {"names": ["http.send", "plus", "rand.intn"], "changing": ["http.send", "rand.intn"], "changingAndNotRefused": ["rand.intn"]})
@@ -179,9 +252,11 @@ class AuthorProbeTests(unittest.TestCase):
         self.assertEqual({len(sign.encode()) for sign in path}, {1, 2, 3, 4})
 
     def test_another_end_and_a_probe_that_could_not_be_played_are_shown(self) -> None:
-        document = self.play(["/usr/bin/false"])
-        for name, wanted in author_probes.WANTED.items():
-            self.assertEqual(document["probes"][name]["asWanted"], wanted["starts"] is False, name)
+        document = self.play(["/usr/bin/false"])  # it never starts, but it does not say why
+        unread = {name for name, wanted in author_probes.WANTED.items() if wanted["starts"] is False}
+        self.assertEqual(len(unread), 6)
+        self.assertEqual({name for name in unread if document["probes"][name]["shown"]["parse error"]}, set())
+        self.assertFalse(any(entry["asWanted"] for entry in document["probes"].values()))
         self.assertIn("end code 1", document["builtIns"]["void"])
         with mock.patch.object(runner, "port_open", return_value=True):
             document = self.play()
@@ -203,9 +278,121 @@ class MadeUpSetTests(unittest.TestCase):
 
     def test_every_case_passes(self) -> None:
         results = self.play()
-        self.assertEqual(len(results), 40)
+        self.assertEqual(len(results), 42)
         self.assertEqual({name: entry for name, entry in results.items() if entry["verdict"] != "PASSED" or entry["finerFailed"]}, {})
         json.dumps(list(results.values()))
+        self.assertEqual({name for name, entry in results.items() if entry["unseen"] or "log" in entry}, set())
+        for name, entry in results.items():
+            for item in entry["exchanges"]:
+                self.assertTrue({"step", "askedOf", "atSecond", "seconds", "outcome"} <= set(item), name)
+                self.assertTrue(entry["atSecond"] <= item["atSecond"] <= entry["atSecond"] + entry["seconds"], name)
+            self.assertFalse(any(item["ended"] == "by itself" for item in entry["starts"]), name)
+
+    def test_an_engine_that_ends_by_itself_is_void_whatever_was_refused_then(self) -> None:
+        refusals = {"ANS-02", "ANS-03", "BND-01", "BND-02", "BND-03", "BND-04", "OUT-03", "RDY-02"}
+        for when in ("at a question", "after its first healthy answer"):
+            with self.subTest(when=when), ends(when):
+                results = self.play(refusals)
+                self.assertEqual({name: entry["verdict"] for name, entry in results.items()}, dict.fromkeys(refusals, "VOID"))
+                for name, entry in results.items():
+                    self.assertTrue(any("ended by itself, end code 7" in said for said in entry["void"]), (name, entry["void"]))
+                    self.assertIn("environment", entry["log"])
+
+    def test_not_ready_is_an_answer_only_if_it_can_be_shown(self) -> None:
+        def refuse(*_args, **_kwargs):
+            raise ConnectionRefusedError()
+
+        shipped = made_up_set._stub
+        late = mock.patch.object(made_up_set, "_stub", lambda **answers: shipped(**{**answers, "default": "slow"}))
+        for name, change in (("deadline", late), ("connection", mock.patch.object(runner._CountedSockets, "create_connection", refuse))):
+            with self.subTest(name=name), change:
+                entry = self.play({"RDY-02"})["RDY-02"]
+                self.assertEqual(entry["verdict"], "VOID")
+                self.assertIn("not ready in step 0, but no whole answer of the engine says so", entry["void"])
+
+    def test_the_question_by_hand_needs_its_answer(self) -> None:
+        shipped = runner.raw_request
+        for status in (0, 500):
+            def answers(method, path, *args, **more):
+                if method != "POST":
+                    return shipped(method, path, *args, **more)
+                time.sleep(1.1)  # long enough for the line that wants more than a second
+                return status, b""
+
+            with self.subTest(status=status), mock.patch.object(runner, "raw_request", answers):
+                entry = self.play({"OUT-01"})["OUT-01"]
+                self.assertEqual((entry["verdict"], entry["void"]), ("VOID", [f"the engine gave no answer by hand, status {status}"]))
+                self.assertNotIn("by hand", entry["measured"])
+
+    def test_an_error_in_one_case_is_void_and_the_others_go_on(self) -> None:
+        def fails(method, name):
+            shipped = getattr(case_run.CaseRun, method)
+
+            def instead(run, *args):
+                if run.case.id == name:
+                    raise KeyError("CANARY")
+                return shipped(run, *args)
+
+            return mock.patch.object(case_run.CaseRun, method, instead)
+
+        for method, name in (("prepare", "ANS-01"), ("ask", "OUT-02"), ("sums", "ANS-02")):
+            with self.subTest(method=method), fails(method, name):
+                results = self.play({"ANS-01", "ANS-02", "ANS-03", "OUT-02"})
+                self.assertEqual({entry["id"] for entry in results.values() if entry["verdict"] == "VOID"}, {name})
+                self.assertEqual({entry["verdict"] for entry in results.values()}, {"VOID", "PASSED"})
+                self.assertRegex(results[name]["void"][0], r"\Aan unforeseen error: KeyError at check_runner\.py:\d+\Z")
+                self.assertNotIn("CANARY", json.dumps(results))
+                self.assertEqual(len(results[name]["exchanges"]), method == "sums")  # what was recorded before the error stays
+
+    def test_an_older_folder_stops_every_case(self) -> None:
+        runner.FOLDER.mkdir()
+        self.addCleanup(runner.FOLDER.rmdir)
+        results = self.play({"ANS-01", "DOR-11"})
+        self.assertEqual({entry["verdict"] for entry in results.values()}, {"VOID"})
+        self.assertIn("exists already", results["ANS-01"]["void"][0])
+
+    def test_the_record_says_who_was_asked_and_how_it_went(self) -> None:
+        results = self.play({"ANS-01", "ANS-06", "BND-07", "DOR-03", "NET-01", "NET-05", "OUT-06", "RDY-03", "RDY-04"})
+        self.assertEqual({entry["verdict"] for entry in results.values()}, {"PASSED"})
+        asked = lambda name: [(item["step"], item["askedOf"]) for item in results[name]["exchanges"]]
+        self.assertEqual(asked("ANS-01"), [(0, "engine start 1")])
+        self.assertEqual(asked("ANS-06"), [])  # another organization than the policy's: the service asks nobody
+        self.assertEqual(asked("BND-07"), [(1, "engine start 1"), (3, "engine start 2")])
+        self.assertEqual(asked("NET-01"), [(0, "our own listener")])
+        self.assertEqual(asked("OUT-06"), [(1, "engine start 1"), (3, "nobody: no engine runs")])
+        self.assertEqual(asked("RDY-03"), [(1, "engine start 1"), (2, "engine start 1"), (3, "engine start 2")])
+        self.assertEqual(asked("RDY-04")[0], (1, "nobody: no engine runs"))
+        self.assertEqual({organization for item in results["RDY-03"]["exchanges"] for organization in [json.loads(raw(item["request"]))["input"]["organizationId"]]}, {"org-a"})
+        by_hand = {name: [(item["why"], item["askedOf"], item["status"]) for item in results[name]["byTheRunner"]] for name in results}
+        self.assertEqual(by_hand["ANS-01"], [("engine", "engine start 1", 200)])
+        self.assertEqual(by_hand["BND-07"], [("engine", "engine start 3", 200)])
+        self.assertEqual(by_hand["DOR-03"], [("the policy to write to", "engine start 1", 200), ("engine, the write", "engine start 1", 400)])
+        self.assertEqual(by_hand["RDY-03"], [("health", "engine start 1", 200)])
+        self.assertEqual([results[name]["byTheRunner"][-1]["freshForThisQuestion"] for name in ("ANS-01", "BND-07")], [False, True])
+        answer = results["ANS-01"]["byTheRunner"][0]
+        self.assertEqual(answer["sent"], results["ANS-01"]["exchanges"][0]["request"])
+        self.assertIn(str(runner.FOLDER / "start-1/bundle.tar.gz"), raw(answer["response"]).decode())
+        self.assertEqual([(item["port"], item["connections"]) for item in results["NET-01"]["listeners"]], [(18098, 0), (18099, 0), (8181, 1)])
+        self.assertIn(b"307 Temporary Redirect", raw(results["NET-01"]["exchanges"][0]["wire"][0]["received"]))
+        self.assertEqual([item["ended"] for item in results["OUT-06"]["starts"]], ["killed by a step"])
+        self.assertEqual(results["NET-05"]["measured"]["leaving, its parts"], {"listener": 1, "system": 0, "targets": ["http://version.example.test/"]})
+        exact = [results["ANS-01"]["seconds"], results["OUT-06"]["measured"]["step seconds 1"], answer["seconds"]]
+        self.assertEqual([value for value in exact if value == round(value, 6)], [])
+
+    def test_the_digest_is_the_one_in_the_bundle(self) -> None:
+        shipped, other = runner.pack_engine_bundle, "sha256:" + "0" * 64
+        for name, instead in (("revision", lambda digest, data, modules: shipped(other, data, modules)), ("content", lambda digest, data, modules: shipped(digest, b"{}", modules))):
+            with self.subTest(name=name), mock.patch.object(runner, "pack_engine_bundle", instead):
+                entry = self.play({"DOR-11"})["DOR-11"]
+                self.assertEqual((entry["verdict"], entry["failed"]), ("FAILED", ["policy digest"]))
+                self.assertIn("the files in it have sha256:", entry["measured"]["digest"])
+
+    def test_a_question_that_comes_too_late_is_void(self) -> None:
+        def spoil(files, cases):
+            steps = next(case for case in cases if case["id"] == "OUT-06")["steps"]
+            steps[2] = "Ask the same again, within 0 s of step 1."
+
+        self.assertEqual(self.play({"OUT-06"}, spoil)["OUT-06"]["void"], ["the question came too late after step 1"])
 
     def test_the_record_names_the_start_of_step_1(self) -> None:
         results = self.play({"BND-08", "OUT-06"})
@@ -217,13 +404,13 @@ class MadeUpSetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
             seal, program = made_up_set.write_set(Path(folder)), Path(STUB[-1])
             digest = hashlib.sha256(program.read_bytes()).hexdigest()
-            here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
-            with tempfile.TemporaryDirectory() as other, mock.patch.dict(runner.ENGINES, {digest: (here, "test")}), \
+            with tempfile.TemporaryDirectory() as other, mock.patch.dict(runner.ENGINES, {digest: (HERE, "test")}), \
                     mock.patch("tests.engine.case_run.run_set", side_effect=lambda *_: seen.append(out.getvalue()) or []):
                 self.assertEqual(runner.main(["run", folder, "--seal", seal, "--engine", str(program), "--out", str(Path(other) / "record.json")]), 0)
         shown = json.loads(seen[0])
         self.assertEqual((shown["set"], shown["engine"]), (seal, digest))
         self.assertEqual(len(shown["adapter"]), 4)
+        self.assertEqual(shown["code"], runner.code_digest(None))
 
     def test_wrong_expectations_are_found(self) -> None:
         def spoil(files, cases):
@@ -278,6 +465,7 @@ class MadeUpSetTests(unittest.TestCase):
         results = self.play({"ANS-01", "DOR-11"}, lambda files, cases: files.update({"policies/answers-v1/data.json": b"{}\n"}) or files.pop("policy-digests.json") and files.update({"policy-digests.json": b"{}"}))
         self.assertEqual(results["ANS-01"]["verdict"], "VOID")
         self.assertIn("KeyError", results["ANS-01"]["log"])
+        self.assertEqual([item["ended"] for item in results["ANS-01"]["starts"]], ["by itself"])
 
 
 class CutRunTests(unittest.TestCase):
@@ -293,26 +481,98 @@ class CutRunTests(unittest.TestCase):
         self.program.write_text("#!/bin/sh\nexec " + " ".join(f'"{part}"' for part in STUB) + ' "$@"\n', encoding="utf-8")
         self.program.chmod(0o700)
         self.digest = hashlib.sha256(self.program.read_bytes()).hexdigest()
-        self.here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
 
-    def arguments(self, *only: str) -> list[str]:
+    def arguments(self, *only: str, change=None) -> list[str]:
         def keep(files, cases):
+            if change is not None:
+                change(files, cases)
             cases[:] = [case for case in cases if not only or case["id"] in only]
 
         (self.folder / "set").mkdir()
-        seal = made_up_set.write_set(self.folder / "set", keep)
-        return ["run", str(self.folder / "set"), "--seal", seal, "--engine", str(self.program), "--out", str(self.folder / "record.json")]
+        self.seal = made_up_set.write_set(self.folder / "set", keep)
+        return ["run", str(self.folder / "set"), "--seal", self.seal, "--engine", str(self.program), "--out", str(self.folder / "record.json")]
 
-    def run_here(self, run_set_instead, *only: str) -> int:
-        with mock.patch.dict(runner.ENGINES, {self.digest: (self.here, "test")}), contextlib.redirect_stdout(io.StringIO()), \
-                mock.patch("tests.engine.case_run.run_set", side_effect=run_set_instead):
-            return runner.main(self.arguments(*only))
+    def run_here(self, run_set_instead, *only: str, change=None, more=()) -> int:
+        with mock.patch.dict(runner.ENGINES, {self.digest: (HERE, "test")}), contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()) as said, mock.patch("tests.engine.case_run.run_set", side_effect=run_set_instead):
+            try:
+                return runner.main([*self.arguments(*only, change=change), *more])
+            finally:
+                self.shown, self.said = out.getvalue(), said.getvalue()
+
+    def test_the_end_code_and_the_texts_say_what_did_not_pass(self) -> None:
+        def value(case_id, index, wanted):
+            return lambda files, cases: next(case for case in cases if case["id"] == case_id)["expect"][index].update(value=wanted)
+
+        both = lambda files, cases: [value("BND-04", 0, {"bundles": 1})(files, cases), value("BND-04", 1, {"allowed": True, "refused": False})(files, cases)]
+        play = lambda found, program, done: run_set(found, program, done, window=1.5)
+        for name, change, code, lines, printed in (
+            ("all", None, 0, ["ANS-01 PASSED", "BND-04 PASSED"], {"passed": 2, "failed": [], "void": [], "finerFailed": [], "remarks": []}),
+            ("finer", value("BND-04", 2, "OTHER"), 4, ["ANS-01 PASSED", "BND-04 PASSED (finer failed)"],
+             {"passed": 2, "failed": [], "void": [], "finerFailed": ["BND-04"], "remarks": ["BND-04 PASSED (finer failed)"]}),
+            ("failed", value("ANS-01", 2, 7), 1, ["ANS-01 FAILED", "BND-04 PASSED"], {"passed": 1, "failed": ["ANS-01"], "void": [], "finerFailed": [], "remarks": []}),
+            ("void", value("BND-04", 0, {"bundles": 1}), 1, ["ANS-01 PASSED", "BND-04 VOID"], {"passed": 1, "failed": [], "void": ["BND-04"], "finerFailed": [], "remarks": []}),
+            ("void over a failed line", both, 1, ["ANS-01 PASSED", "BND-04 VOID (failed lines inside)"],
+             {"passed": 1, "failed": [], "void": ["BND-04"], "finerFailed": [], "remarks": ["BND-04 VOID (failed lines inside)"]}),
+        ):
+            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.folder) as inner, mock.patch.object(author_probes, "write"), \
+                    mock.patch.object(self, "folder", Path(inner)):
+                self.assertEqual(self.run_here(play, "ANS-01", "BND-04", change=change), code)
+                self.assertEqual((Path(inner) / "verdicts-running.txt").read_text(encoding="ascii").splitlines()[1:], lines)
+                shown = json.loads(self.shown.split("\n", 1)[1])
+                self.assertEqual({name: shown[name] for name in printed}, printed)
+                self.assertEqual(shown["failureWords"], {})
+
+    def test_the_verdicts_are_shown_before_the_probes(self) -> None:
+        with mock.patch.object(author_probes, "write", side_effect=RuntimeError("made up")), self.assertRaisesRegex(RuntimeError, "made up"):
+            self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "OUT-05")
+        shown = json.loads(self.shown.split("\n", 1)[1])
+        self.assertEqual((shown["passed"], shown["failureWords"]), (1, {"OUT-05": ["ConnectionRefusedError"]}))
+
+    def test_a_run_needs_the_approved_line_and_the_record_names_the_source(self) -> None:
+        source, found = {"commit": "a" * 40, "tree": "b" * 40}, self.folder / "approved.json"
+        starter = self.folder / "starter.py"
+        starter.write_text("made up\n", encoding="ascii")
+        more = ("--approved", str(found), "--started-by", str(starter))
+        with mock.patch.object(author_probes, "write"), contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.dict(runner.ENGINES, {self.digest: (HERE, "test")}):
+            made_up_set.write_set(self.folder / "same", lambda files, cases: cases.__setitem__(slice(None), [case for case in cases if case["id"] == "ANS-01"]))
+            seal = hashlib.sha256((self.folder / "same/SHA256SUMS").read_bytes()).hexdigest()
+            self.assertEqual(runner.main(["digests", str(self.folder / "same"), "--seal", seal, "--engine", str(self.program), "--started-by", str(starter)]), 0)
+        line = json.loads(out.getvalue())
+        for name, wrong in (
+            ("code", {**line, **source, "code": {**line["code"], "sha256": "0" * 64}}), ("commit", {**line, "tree": source["tree"]}),
+            ("tree", {**line, **source, "tree": "b" * 39}), ("set", {**line, **source, "set": "0" * 64}), ("more", {**line, **source, "more": 1}),
+        ):
+            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.folder) as inner, mock.patch.object(self, "folder", Path(inner)):
+                found.write_text(json.dumps(wrong), encoding="ascii")
+                self.assertEqual(self.run_here(lambda *_: self.fail("the run began"), "ANS-01", more=more), 2)
+                self.assertEqual(self.said, f"run refused: differs from what was approved: {name}\n")
+                self.assertEqual([path.name for path in Path(inner).iterdir()], ["set"])
+        found.write_text(json.dumps({**line, **source}), encoding="ascii")
+        with mock.patch.object(author_probes, "write"):
+            self.assertEqual(self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "ANS-01", more=more), 0)
+        self.assertEqual(json.loads(self.shown.split("\n", 1)[0]), line)
+        record = json.loads((self.folder / "record.json").read_text(encoding="utf-8"))
+        self.assertEqual({name: record[name] for name in ("commit", "tree", "code", "adapter")}, {**source, "code": line["code"], "adapter": line["adapter"]})
+        self.assertEqual(record["software"]["python"], f"{platform.python_implementation()} {platform.python_version()}")
+        self.assertIsNotNone(record["software"]["packages"]["cryptography"])
+        self.assertEqual(record["readings"], list(runner.READINGS))
+        self.assertGreater(record["time"]["writtenAtSecond"], record["cases"][0]["atSecond"])
+
+    def test_a_folder_that_stands_already_refuses_the_run(self) -> None:
+        for make in (runner.FOLDER.mkdir, lambda: runner.FOLDER.symlink_to(self.folder / "nowhere")):
+            make()
+            with tempfile.TemporaryDirectory(dir=self.folder) as inner, mock.patch.object(self, "folder", Path(inner)):
+                self.assertEqual(self.run_here(lambda *_: self.fail("the run began"), "ANS-01"), 2)
+            self.assertIn("exists already", self.said)
+            runner.FOLDER.unlink() if runner.FOLDER.is_symlink() else runner.FOLDER.rmdir()
 
     def test_a_run_cut_in_the_middle_keeps_its_verdicts_and_says_that_it_did_not_end(self) -> None:
         driver = self.folder / "driver.py"
         driver.write_text(
-            f"import sys\nsys.path[:0] = {sys.path!r}\nfrom tests.engine import run_opa_engine as runner\n"
-            f"runner.ENGINES[{self.digest!r}] = ({self.here!r}, 'test')\nraise SystemExit(runner.main(sys.argv[1:]))\n", encoding="utf-8")
+            f"import pathlib\nimport sys\nsys.path[:0] = {sys.path!r}\nfrom tests.engine import run_opa_engine as runner\n"
+            f"runner.FOLDER = pathlib.Path({str(self.folder / 'cut')!r})\n"
+            f"runner.ENGINES[{self.digest!r}] = ({HERE!r}, 'test')\nraise SystemExit(runner.main(sys.argv[1:]))\n", encoding="utf-8")
         run = subprocess.Popen([sys.executable, "-B", str(driver), *self.arguments()], stdout=subprocess.DEVNULL, start_new_session=True)
         try:
             limit = time.monotonic() + 30
@@ -324,8 +584,8 @@ class CutRunTests(unittest.TestCase):
                 os.killpg(run.pid, signal.SIGKILL)  # the runner and its engine at once, as at a time limit
             run.wait(10)
         first, *lines = self.running.read_text(encoding="ascii").splitlines()
-        self.assertEqual(first, "RUN NOT ENDED. 40 cases are planned; a case without a line below has no verdict, neither passed nor failed.")
-        self.assertTrue(4 < len(lines) < 40, len(lines))
+        self.assertEqual(first, "RUN NOT ENDED. 42 cases are planned; a case without a line below has no verdict, neither passed nor failed.")
+        self.assertTrue(4 < len(lines) < 42, len(lines))
         self.assertEqual(lines[:5], ["ANS-01 PASSED", "ANS-02 PASSED", "ANS-03 PASSED", "ANS-04 PASSED", "ANS-05 PASSED"])
         self.assertFalse((self.folder / "record.json").exists())
 
@@ -355,7 +615,7 @@ class CutRunTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "made up"):
             self.run_here(breaks)
-        self.assertRegex(self.running.read_text(encoding="ascii"), r"\ARUN NOT ENDED\. 40 [^\n]+\nANS-01 FAILED\n\Z")
+        self.assertRegex(self.running.read_text(encoding="ascii"), r"\ARUN NOT ENDED\. 42 [^\n]+\nANS-01 FAILED\n\Z")
 
     def test_a_record_that_cannot_be_written_is_no_end(self) -> None:
         with self.assertRaises(TypeError):
@@ -364,9 +624,8 @@ class CutRunTests(unittest.TestCase):
 
     def test_an_older_file_is_not_written_over(self) -> None:
         self.running.write_text("older", encoding="ascii")
-        with contextlib.redirect_stderr(io.StringIO()) as said:
-            self.assertEqual(self.run_here(lambda *_: self.fail("the run began")), 2)
-        self.assertIn("exists already", said.getvalue())
+        self.assertEqual(self.run_here(lambda *_: self.fail("the run began")), 2)
+        self.assertIn("a record exists already", self.said)
         self.assertEqual(self.running.read_text(encoding="ascii"), "older")
 
     def window(self, name: str, change=None, window: float = 4.0):
@@ -405,7 +664,7 @@ class CutRunTests(unittest.TestCase):
 
         with mock.patch.object(runner.Engine, "start_with", dies):
             entry, seconds = self.window("NET-04")
-        self.assertIn("the engine ended by itself", entry["void"])
+        self.assertEqual(entry["void"], [f"the engine ended by itself, end code {-signal.SIGKILL}", "its control NET-05 did not pass"])
         self.assertLess(seconds, 3.0)
 
 

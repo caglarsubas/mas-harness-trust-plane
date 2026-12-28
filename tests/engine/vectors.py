@@ -13,12 +13,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from planeon_trust.common.canonical import digest_bytes, digest_json
+from planeon_trust.common.canonical import CanonicalError, canonical_json, digest_bytes, digest_json
 from planeon_trust.common.policy import ENTRYPOINT
 
 
 CASE_MEMBERS = {"id", "title", "through", "policy", "activePolicy", "input", "start", "deadlineSeconds", "proves", "expect", "ifItFails"}
-CASE_OPTIONS = {"manifest", "steps", "write", "environment", "reply", "redirectTarget", "engineHost"}
+CASE_OPTIONS = {"manifest", "steps", "write", "environment", "reply", "redirectTarget", "engineHost", "organization"}
 PROXY_VARIABLES = {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy"}
 PAIRS = {
     "adapter": {"NONE", "PEER", "S1", "S1M", "S3", "S4"},
@@ -315,6 +315,10 @@ class _Reader:
                 raw["policy"] = raw["activePolicy"] = first.words["policy"]
         if raw["start"] == "S3" and [path for path, _ in getattr(self.policies.get(raw["policy"]), "modules", ())] != ["policy.rego"]:
             note("start S3 takes a policy of one file")
+        if ("organization" in raw) != (raw["through"] in {"service", "ready"}):
+            note("organization belongs to every case through service or ready, and to no other")
+        elif "organization" in raw and (not isinstance(raw["organization"], str) or not re.fullmatch(r"\S{1,200}", raw["organization"])):
+            note("organization is no name of one")
         asks = raw["through"] in {"adapter", "service"}
         if asks:
             self.file(name, "input", raw["input"], "inputs/")
@@ -406,6 +410,8 @@ class _Reader:
                 self.problems.append(f"{name}: finer does not fit at: {line['at']}")
             if not self.placed(raw, steps, asking, word):
                 self.problems.append(f"{name}: nothing is measured there: {line['at']}")
+            if word.kind == "questions" and raw["through"] == "ready" and line["value"] != 0:  # form addendum 4, point 4
+                self.problems.append(f"{name}: the questions of the ready check are not counted: {line['at']}")
 
     @staticmethod
     def placed(raw: Mapping[str, Any], steps: tuple[Step, ...], asking: list[int], word: Word) -> bool:
@@ -414,14 +420,16 @@ class _Reader:
             return False
         if word.kind in {"outcome", "name", "step seconds"}:
             return asks and (word.step in asking if word.step else len(steps) == 0 or len(asking) == 1)
-        if word.kind == "ready":
-            return through == "ready" or (word.step > 0 and through in {"adapter", "service"})
+        if word.kind == "ready":  # after a revocation the service says no without asking, so nothing would be recorded
+            revoked = any(step.does("revoke") for step in steps[:word.step])
+            return (word.step > 0) == bool(steps) and (through == "ready" or (word.step > 0 and asks)) and not revoked
         return {
             "leaving": through == "start", "maker file": through == "maker",
             "maker": through == "maker" or (through, raw["start"]) == ("adapter", "S1"), "digest": through == "maker" or (through, raw["start"]) == ("adapter", "S1"),
             "engine": asks and raw["start"] in ENGINE_STARTS, "by hand": asks and raw["start"] in ENGINE_STARTS,
             "write": "write" in raw, "health": raw["start"] in ENGINE_STARTS, "starts": True,
-            "refusal seconds": asks, "connections": asks and (not steps or len(asking) == 1 or 1 in asking), "questions": asks or through == "ready",
+            "refusal seconds": asks, "connections": asks and (not steps or len(asking) == 1 or 1 in asking),
+            "questions": asks or through == "ready",
             "at 18098": asks, "at 18099": asks,
         }[word.kind]
 
@@ -487,6 +495,11 @@ def _unfilled(vectors: VectorSet) -> list[str]:
             fields = {"inputs": {"input"}, "manifests": {"revision", "roots", "rego_version"}, "replies": {"status", "reason", "headers", "body"}}[name.split("/")[0]]
             if not isinstance(document, dict) or set(document) != fields or (fields == {"input"} and not isinstance(document["input"], dict)):
                 problems.append(f"{case.id}: {name} has another form")
+            elif fields == {"input"}:
+                try:
+                    canonical_json(document)
+                except CanonicalError:
+                    problems.append(f"{case.id}: {name} cannot be written as the adapter writes a question")
     return problems
 
 
@@ -553,12 +566,14 @@ def holds(word: Word, wanted: Any, measured: Any, *, through: str) -> bool:
 
 def judge(case: Case, measured: Mapping[tuple[str, int], Any], voids: list[str]) -> dict[str, Any]:
     """PASSED, FAILED or VOID. A finer line is counted apart. The record names lines, not what they expected."""
-    failed, finer, void = [], [], list(voids)
+    failed, finer, void, unseen = [], [], list(voids), []
     first_step_failed = False
     for line in case.expect:
         word = read_word(line["at"])
         if word is None or holds(word, line["value"], measured.get((word.kind, word.step)), through=case.through):
             continue
+        if measured.get((word.kind, word.step)) is None:
+            unseen.append(line["at"])
         if line.get("finer") is True:
             finer.append(line["at"])
             continue
@@ -570,7 +585,14 @@ def judge(case: Case, measured: Mapping[tuple[str, int], Any], voids: list[str])
     if first_step_failed and case.id[:6] in NEEDS_FIRST_STEP:
         void.append("step 1 did not give its answer")
     verdict = "VOID" if void else "FAILED" if failed else "PASSED"
-    return {"id": case.id, "verdict": verdict, "failed": failed, "void": void, "finerFailed": finer}
+    return {"id": case.id, "verdict": verdict, "failed": failed, "void": void, "finerFailed": finer, "unseen": unseen}
+
+
+def remarks(entry: Mapping[str, Any]) -> str:
+    """What the verdict's one word hides. In a VOID, a line that nothing was measured for says nothing more."""
+    void = entry["verdict"] == "VOID"
+    inside, finer = (set(entry.get(name, ())) - set(entry.get("unseen", ()) if void else ()) for name in ("failed", "finerFailed"))
+    return (" (failed lines inside)" if void and inside else "") + (" (finer failed)" if finer else "")
 
 
 def settle(results: list[dict[str, Any]]) -> list[dict[str, Any]]:

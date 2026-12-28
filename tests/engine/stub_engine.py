@@ -1,8 +1,9 @@
 """A stand-in program for testing the runner itself. It is not a policy engine and proves nothing about one.
 
 It takes the start lines of a vector set, loads bundles or plain files without reading any Rego, and answers
-from data.json: {"stub": {action: result, "slow" or "undefined"}}. For the author's probes, whose data has no such
-member, it looks for a few words in the policy's text and plays the engine that those probes want.
+from data.json: {"stub": {action: result, "slow" or "undefined"}}. With a member "ends" it ends by itself, code 7.
+For the author's probes, whose data has no such member, it looks for a few words in the policy's text and plays the
+engine that those probes want.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ def bundle(path: str) -> dict[str, bytes]:
 def as_wanted(policy: bytes) -> dict[str, object]:
     """No Rego is read here: words only."""
     if re.search(rb"(?m)^\s*http\s*#|^package ?[(\[]|not\.http|^import .*\(|^# \xef\xbb\xbf", policy):
-        raise SystemExit("made-up parse error")
+        raise SystemExit("rego_parse_error: made up")
     printed = re.search(rb'print.*"(probe text [^"]+)"', policy)
     if printed is not None:
         print("made-up log:", printed[1].decode(), flush=True)
@@ -70,9 +71,13 @@ def main() -> None:
 
         def do_GET(self) -> None:
             self._send(200, {"result": [{"id": "a b/policy.rego"}]} if self.path == "/v1/policies" else {})
+            if answers.get("ends") == "after its first healthy answer":
+                os._exit(7)
 
         def do_POST(self) -> None:
             question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["input"]
+            if answers.get("ends") == "at a question":
+                os._exit(7)
             if "call" in answers:
                 try:
                     urllib.request.urlopen(answers["call"], timeout=1).read()

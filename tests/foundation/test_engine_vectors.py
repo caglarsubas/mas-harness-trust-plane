@@ -1,6 +1,7 @@
 """The loader of the sealed vectors: it refuses what it does not know and never shows what a set expects. No engine, no socket."""
 
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -44,10 +45,22 @@ def file(name, body):
     return lambda files, cases: files.update({name: body})
 
 
+def without(case_id, member):
+    return lambda files, cases: next(case for case in cases if case["id"] == case_id).pop(member)
+
+
+def asks(**change):
+    question = {
+        "organizationId": "org-a", "subjectId": "user-1", "action": "view", "resource": {"kind": "harness", "id": "one"},
+        "attributes": {}, "mutation": False, "policyDigest": "@POLICY_DIGEST@",
+    }
+    return file("inputs/view.json", json.dumps({"input": {**question, **change}}).encode())
+
+
 class LoaderTests(SetCase):
     def test_every_word_of_the_form_is_understood(self):
         found = self.load()
-        self.assertEqual(len(found.cases), 40)
+        self.assertEqual(len(found.cases), 42)
         words = {vectors.read_word(entry["at"]).kind for case in found.cases for entry in case.expect}
         self.assertEqual(words, set(vectors.SHAPES))
         done = {operation for case in found.cases for step in case.steps for operation, _ in step.operations}
@@ -128,10 +141,32 @@ class LoaderTests(SetCase):
             ("unknown mark", file("inputs/view.json", b'{"input": {"policyDigest": "@DIGEST@"}}')),
             ("another form", file("inputs/view.json", b'{"question": {}}')),
             ("another form", file("manifests/second.json", b'{"revision": "x"}')),
+            ("cannot be written as the adapter writes a question", asks(attributes={"part": 0.5})),
+            ("cannot be written as the adapter writes a question", asks(attributes={"number": 2**60})),
+            ("organization belongs to every case", without("ANS-04", "organization")),
+            ("organization belongs to every case", without("RDY-01", "organization")),
+            ("organization belongs to every case", on("ANS-01", organization="org-a")),
+            ("organization belongs to every case", on("NET-04", organization="org-a")),
+            ("organization is no name of one", on("ANS-04", organization="org a")),
+            ("organization is no name of one", on("ANS-04", organization=1)),
+            ("organization is no name of one", on("ANS-04", organization="")),
+            ("nothing is measured there", line("BND-13", 1, at="ready in step 2", value=False)),
+            ("nothing is measured there", line("BND-13", 1, at="ready in step 3", value=False)),
+            ("questions of the ready check are not counted", line("RDY-01", 0, at="questions that reached the engine", value=1)),
+            ("nothing is measured there", line("RDY-01", 0, at="ready in step 1")),
+            ("nothing is measured there", line("RDY-03", 0, at="ready")),
         ):
             with self.subTest(expected=expected):
                 found = self.problems(change)
                 self.assertTrue(any(expected in problem for problem in found), found)
+
+    def test_ready_can_be_read_before_the_revocation(self):
+        self.load(line("BND-13", 1, at="ready in step 1", value=True))
+
+    def test_the_organization_is_the_policys_and_not_the_questions(self):
+        cases = {case.id: case for case in self.load().cases}
+        self.assertEqual((cases["ANS-06"].organization, cases["ANS-06"].input), ("org-a", "inputs/abroad.json"))
+        self.assertIsNone(cases["ANS-01"].get("organization"))
 
     def test_a_policy_is_the_same_by_path_and_by_name(self):
         for case in self.load().cases:
@@ -141,7 +176,7 @@ class LoaderTests(SetCase):
         cases = {case.id: case for case in self.load().cases}
         self.assertEqual((cases["BND-08"].policy, cases["BND-08"].activePolicy), ("answers-v2", "answers-v2"))
         self.assertEqual(cases["BND-08"].started, "step 1 decides: answers-v2; the case says policy answers-v1, activePolicy answers-v1")
-        self.assertEqual({name for name, case in cases.items() if case.started}, {"BND-06", "BND-07", "BND-08", "BND-13", "RDY-03"})
+        self.assertEqual({name for name, case in cases.items() if case.started}, {"BND-06", "BND-07", "BND-08", "BND-13", "RDY-03", "RDY-05"})
 
     def test_the_digests_are_shown_and_nothing_starts(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out, \
@@ -150,6 +185,12 @@ class LoaderTests(SetCase):
             self.assertEqual(runner.main(["digests", folder, "--seal", seal[:8]]), 0)
             shown = json.loads(out.getvalue())
             self.assertEqual((shown["set"], shown["engine"]), (seal, None))
+            self.assertEqual(shown["code"], runner.code_digest(None))
+            other = vectors.load_set(self.root, made_up_set.write_set(self.root), LINE)
+            starter = self.root / "starter.py"
+            starter.write_bytes(b"made up")
+            line = runner.digests(other, None, starter)
+            self.assertEqual(line["code"], runner.code_digest(starter))
             self.assertEqual(shown["adapter"], {name: hashlib.sha256((runner.ROOT / name).read_bytes()).hexdigest() for name in (
                 "src/planeon_trust/common/opa.py", "src/planeon_trust/common/decision.py", "src/planeon_trust/common/engine_bundle.py",
                 "deploy/helm/policy-decision/templates/deployment.yaml",
@@ -185,6 +226,92 @@ class LoaderTests(SetCase):
         self.assertEqual(json.loads(out.getvalue()), {"state": "BROKEN", "error": "KeyError"})
 
 
+class RunTests(unittest.TestCase):
+    """What the runner decides before and after the engine. No engine, no socket."""
+
+    def test_isolation_is_required(self):
+        for answer, said in ((None, "more than loopback"), (OSError(errno.EHOSTUNREACH, "x"), "cannot be shown"), (OSError(errno.ENETUNREACH, "x"), None), (OSError(errno.EPERM, "x"), None)):
+            probe = mock.MagicMock()
+            probe.__enter__.return_value.connect.side_effect = answer
+            with self.subTest(answer=answer), mock.patch.object(runner.socket, "socket", return_value=probe):
+                if said is None:
+                    runner.require_isolated()
+                else:
+                    with self.assertRaisesRegex(runner.RunRefused, said):
+                        runner.require_isolated()
+            probe.__enter__.return_value.connect.assert_called_once_with(("192.0.2.1", 9))
+
+    def test_one_folder_for_every_case_and_never_an_older_one(self):
+        self.assertEqual(runner.FOLDER, Path("/tmp/planeon-engine-run"))
+        with tempfile.TemporaryDirectory() as holder, mock.patch.object(runner, "FOLDER", Path(holder) / "run"):
+            for _ in range(2):
+                with runner.new_folder() as name:
+                    self.assertEqual((name, Path(name).stat().st_mode & 0o777), (str(runner.FOLDER), 0o700))
+                    with self.assertRaisesRegex(runner.RunRefused, "exists already"):
+                        runner.new_folder()
+                self.assertFalse(runner.FOLDER.exists())
+
+    def test_every_file_that_decides_is_in_the_digest(self):
+        names = ["adoption/opa/ENGINE.json", "deploy/helm/policy-decision/values.yaml", "src/a/b.py", "tests/engine/vectors.py"]
+        with tempfile.TemporaryDirectory() as holder, mock.patch.object(runner, "ROOT", Path(holder)):
+            for name in [*names, "README.md", "tests/other.py"]:
+                (runner.ROOT / name).parent.mkdir(parents=True, exist_ok=True)
+                (runner.ROOT / name).write_bytes(name.encode())
+            starter = runner.ROOT / "anything"
+            starter.write_bytes(b"starter")
+            held = {**{name: name.encode() for name in names}, "start_run.py": b"starter"}
+            lines = "".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name, body in sorted(held.items()))
+            whole = runner.code_digest(starter)
+            self.assertEqual(whole, {"files": 5, "sha256": hashlib.sha256(lines.encode()).hexdigest()})
+            self.assertEqual(runner.code_digest(None)["files"], 4)
+            for path in [*(runner.ROOT / name for name in names), starter]:
+                body = path.read_bytes()
+                path.write_bytes(body + b" ")
+                self.assertNotEqual(runner.code_digest(starter), whole, path.name)
+                path.write_bytes(body)
+            (runner.ROOT / "README.md").write_bytes(b"other")
+            self.assertEqual(runner.code_digest(starter), whole)
+            (runner.ROOT / "src/more.py").write_bytes(b"")
+            self.assertEqual(runner.code_digest(starter)["files"], 6)
+            (runner.ROOT / "src/link").symlink_to(runner.ROOT / "src/a")
+            with self.assertRaisesRegex(runner.RunRefused, "no plain file"):
+                runner.code_digest(starter)
+
+    def test_the_approved_line_is_this_one_and_names_its_source(self):
+        found, source = {"set": "s", "code": {"files": 2, "sha256": "c"}}, {"commit": "a" * 40, "tree": "0" * 40}
+        self.assertEqual(runner.require_approved(found, {**found, **source}), source)
+        for wrong, named in (
+            ({**found, **source, "code": {"files": 2, "sha256": "d"}}, "code"), ({**found, **source, "more": None}, "more"),
+            ({"code": found["code"], **source}, "set"), (found, "commit, tree"), ({**found, **source, "commit": "a" * 39}, "commit"),
+            ({**found, **source, "tree": "A" * 40}, "tree"), ({**found, **source, "commit": None}, "commit"),
+        ):
+            with self.subTest(named=named), self.assertRaises(runner.RunRefused) as caught:
+                runner.require_approved(found, wrong)
+            self.assertEqual(str(caught.exception), f"differs from what was approved: {named}")
+
+    def test_the_end_of_a_run(self):
+        entry = lambda verdict, finer=(), failed=(), unseen=(), **more: {
+            "id": "A", "verdict": verdict, "finerFailed": list(finer), "failed": list(failed), "unseen": list(unseen), **more}
+        for entries, code, remark in (
+            ([entry("PASSED")], 0, ""), ([entry("PASSED", finer=["n"])], 4, " (finer failed)"), ([entry("FAILED", failed=["x"])], 1, ""),
+            ([entry("FAILED", finer=["n"], failed=["x"])], 1, " (finer failed)"), ([entry("VOID")], 1, ""),
+            ([entry("VOID", failed=["x"])], 1, " (failed lines inside)"), ([entry("VOID", failed=["x"], unseen=["x"])], 1, ""),
+            ([entry("VOID", finer=["n"], failed=["x", "y"], unseen=["n", "x"])], 1, " (failed lines inside)"),
+            ([entry("VOID", finer=["n"], failed=["x"])], 1, " (failed lines inside) (finer failed)"),
+        ):
+            with self.subTest(entries=entries):
+                self.assertEqual((runner.end_code(entries), vectors.remarks(entries[0])), (code, remark))
+        shown = runner.verdicts([
+            entry("PASSED", exchanges=[{"failure": "TimeoutError"}, {"status": 200}, {"failure": "TimeoutError"}]), {**entry("VOID", failed=["x"]), "id": "B"},
+            {**entry("FAILED"), "id": "C"}, {**entry("PASSED", finer=["n"]), "id": "D"},
+        ])
+        self.assertEqual(shown, {
+            "passed": 2, "failed": ["C"], "void": ["B"], "finerFailed": ["D"], "remarks": ["B VOID (failed lines inside)", "D PASSED (finer failed)"],
+            "failureWords": {"A": ["TimeoutError"]},
+        })
+        self.assertEqual(runner.end_code([entry("PASSED", finer=["n"]), entry("VOID")]), 1)
+
+
 class JudgeTests(SetCase):
     def judged(self, case_id, measured, voids=(), change=None):
         found = self.load(change)
@@ -208,17 +335,20 @@ class JudgeTests(SetCase):
         self.assertEqual((named["verdict"], named["finerFailed"]), ("PASSED", ["maker, file named"]))
         basis = self.judged("ANS-02", {**good, ("outcome", 0): self.refusal(refused=False)}, change=line("ANS-02", 1, basis="engine"))
         self.assertEqual(basis["verdict"], "VOID")
+        self.assertEqual([entry["unseen"] for entry in (both, self.judged("ANS-02", {}))], [[], ["engine", "outcome", "outcome, name"]])
 
     def test_later_steps_need_the_first_and_a_control_is_needed(self):
         measured = {("outcome", 1): self.refusal(), ("outcome", 3): self.refusal()}
-        self.assertEqual(self.judged("OUT-06", measured)["verdict"], "VOID")
-        self.assertEqual(self.judged("BND-07", measured)["verdict"], "FAILED")
+        for name in ("OUT-06", "OUT-07", "OUT-08", "OUT-11", "OUT-12", "OUT-13", "OUT-14"):
+            self.assertEqual(self.judged(name, measured)["verdict"], "VOID")
+        self.assertEqual(self.judged("BND-13", measured)["verdict"], "FAILED")
         entry = lambda name, verdict: {"id": name, "verdict": verdict, "void": []}
-        self.assertEqual(vectors.settle([entry("NET-04", "PASSED"), entry("NET-05", "FAILED")])[0]["verdict"], "VOID")
+        for control in ("FAILED", "VOID"):
+            self.assertEqual(vectors.settle([entry("NET-04", "PASSED"), entry("NET-05", control)])[0]["verdict"], "VOID")
         self.assertEqual(vectors.settle([entry("NET-04", "PASSED"), entry("NET-05", "PASSED")])[0]["verdict"], "PASSED")
 
     def test_equal_as_json(self):
-        for left, right, expected in ((True, 1, False), (0, False, False), (5, 5.0, True), ([1], [1, 1], False), ({"a": None}, {}, False), ("1", 1, False), ({"a": [True]}, {"a": [True]}, True), ([], {}, False)):
+        for left, right, expected in ((True, 1, False), (0, False, False), (5, 5.0, True), ([1], [1, 1], False), ([1, 2], [2, 1], False), ({"a": None}, {}, False), ("1", 1, False), ({"a": [True]}, {"a": [True]}, True), ([], {}, False)):
             with self.subTest(left=left, right=right):
                 self.assertIs(vectors.same(left, right), expected)
 
@@ -226,7 +356,14 @@ class JudgeTests(SetCase):
         decision = {"allowed": True, "reasonCode": "ALLOW", "obligations": [], "ttlSeconds": 5}
         shown = lambda **change: {"allowed": True, "refused": False, "decision": {**decision, **change}}
         body = b'{"result": true, "provenance": {"bundles": {"b": {"revision": "r"}}}, "code": "c", "errors": [{"code": "e"}], "message": "a long text"}'
+        two = body.replace(b'{"b": {"revision": "r"}}', b'{"b": {"revision": "r"}, "c": {"revision": "s"}}')
+        refused, no = {"allowed": False, "refused": True}, {"allowed": False, "refused": True, "decision": None}
         for kind, wanted, right, wrong in (
+            ("refusal seconds", 1.0, 1.0, 1.01), ("engine", {"members": ["provenance"]}, (200, b'{"provenance": {}}'), (200, body)),
+            ("outcome", {"decision": decision}, shown(), shown(allowed=False)), ("outcome", {"decision": decision}, shown(), shown(reasonCode="OTHER")),
+            ("outcome", {"decision": decision}, shown(), {**shown(), "refused": True}), ("outcome", refused, no, {**no, "allowed": True}),
+            ("outcome", refused, no, {**no, "refused": False}), ("engine", {"bundles": 1}, (200, body), (200, two)),
+            ("engine", {"revision": "r"}, (200, body), (200, two)),
             ("leaving", 0, 0, 1), ("leaving", {"atLeast": 1}, 1, 0), ("by hand", {"secondsMoreThan": 1}, 1.5, 0.9),
             ("step seconds", 0.5, 0.5, 0.51), ("maker", {"bundle": None}, {"bundle": None}, {"bundle": "made"}),
             ("maker file", "policy.rego", "refused: policy.rego uses x", "refused: lib/policy.rego uses x"),

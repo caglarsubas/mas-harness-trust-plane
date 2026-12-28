@@ -45,7 +45,7 @@ def _files() -> dict[str, bytes]:
         "policies/short/policy.rego": MODULE,
         "policies/short/data.json": _stub(view={**ALLOW, "ttlSeconds": 2}),
         "policies/open/policy.rego": MODULE,
-        "policies/open/data.json": _json({"stub": {"default": ALLOW}}),
+        "policies/open/data.json": _stub(default=ALLOW),
         "policies/reaching/policy.rego": MODULE,
         "policies/reaching/data.json": b"{}\n",
         "policies/reaching/lib/out.rego": b"package lib\nx := http.send({})\n",
@@ -71,6 +71,7 @@ def _files() -> dict[str, bytes]:
         "view": {}, "nothing": {"action": "nothing"}, "big": {"action": "big"}, "edit": {"action": "edit"}, "both": {"action": "both"},
         "wait": {"action": "wait"}, "user-2": {"subjectId": "user-2"}, "more": {"attributes": {"testCase": "made-up", "more": 1}},
         "other": {"resource": {"kind": "harness", "id": "two"}}, "change": {"mutation": True}, "foreign": {"attributes": {"tenantId": "org-b"}},
+        "abroad": {"organizationId": "org-b"},
     }.items():
         files[f"inputs/{name}.json"] = _json({"input": {**question, **change}})
     return files
@@ -84,6 +85,7 @@ def _cases(digests: dict[str, str]) -> list[dict[str, Any]]:
         cases.append({
             "id": name, "title": name, "through": through, "policy": f"policies/{policy}", "activePolicy": f"policies/{active or policy}",
             "input": f"inputs/{ask}.json" if asks else None, "start": start, "deadlineSeconds": 0.5,
+            **({"organization": "org-a"} if through in {"service", "ready"} else {}),
             "proves": [{"from": "r0", "text": "made up", "answer": 1}], "ifItFails": "look at the runner",
             "expect": [{"at": at, "value": value, "basis": basis, **({"finer": True} if at.endswith(("name", "named")) else {})} for at, value in expect.items()],
             **more,
@@ -100,6 +102,7 @@ def _cases(digests: dict[str, str]) -> list[dict[str, Any]]:
     add("ANS-03", "adapter", "S1", {"engine": {"status": 200, "bodyBytesMoreThan": 65536}, "outcome": REFUSED, "outcome, name": "OPA_RESPONSE_INVALID"}, ask="big")
     add("ANS-04", "service", "S1", {"outcome": deny, once: 1}, ask="edit")
     add("ANS-05", "service", "S1", {"outcome": REFUSED, "outcome, name": "CALLER_TENANT_FORBIDDEN", once: 0}, ask="foreign")
+    add("ANS-06", "service", "S1", {"outcome": REFUSED, "outcome, name": "POLICY_UNAVAILABLE", once: 0}, ask="abroad")
     add("BND-01", "adapter", "S1", {"outcome": REFUSED, "outcome, name": "OPA_POLICY_MISMATCH"}, active="answers-v2")
     add("BND-02", "adapter", "S1M", {"outcome": REFUSED, "outcome, name": "OPA_POLICY_MISMATCH"}, manifest="manifests/bare.json")
     add("BND-03", "adapter", "S3", {"engine": {"bundles": 0}, "outcome": REFUSED, "outcome, name": "OPA_POLICY_MISMATCH"})
@@ -109,7 +112,7 @@ def _cases(digests: dict[str, str]) -> list[dict[str, Any]]:
     add("BND-06", "service", "S1", {"step 1": allow, "step 3": REFUSED, "step 3, name": "OPA_POLICY_MISMATCH", "step 4": REFUSED, once: 3}, steps=[
         "Active policy and engine: answers-v1. Ask.", "Activate answers-v2; the engine stays.", "Ask the same again, within 30 s of step 1.",
         "Ask inputs/both.json: v1 and v2 answer it alike."])
-    add("BND-07", "service", "S1", {"step 1": allow, "step 3": deny}, steps=[
+    add("BND-07", "service", "S1", {"step 1": allow, "step 3": deny, "engine": {"result": ALLOW}}, steps=[
         "Active policy and engine: answers-v1. Ask.", "Activate answers-v2; the engine is replaced by one with answers-v2.",
         "Ask the same again, within 30 s of step 1."])
     add("BND-08", "service", "S1", {"step 1": deny, "step 3": allow}, policy="answers-v1", steps=[  # the members name the policy after the change
@@ -117,15 +120,17 @@ def _cases(digests: dict[str, str]) -> list[dict[str, Any]]:
         "Ask the same again, within 30 s of step 1."])
     add("BND-13", "service", "S1", {"step 1": allow, "step 3": REFUSED, "step 3, name": "POLICY_UNAVAILABLE"}, steps=[
         "Active policy and engine: answers-v1. Ask.", "Revoke answers-v1; the engine stays.", "Ask the same again, within 30 s of step 1."])
-    add("RDY-01", "ready", "S1", {"ready": True})
+    add("RDY-01", "ready", "S1", {"ready": True, once: 0})
     add("RDY-02", "ready", "S1", {"ready": False}, policy="open")
     add("RDY-03", "ready", "S1", {"ready in step 1": True, "ready in step 2": False, health: 200, "ready in step 3": True}, steps=[
         "Active policy and engine: answers-v1.", "Activate answers-v2; the engine stays.", "Replace the engine by one with answers-v2."])
     add("RDY-04", "adapter", "S1", {"ready in step 1": False, "ready after step 2": True, "step 3": allow, "engines started": 2}, steps=[
         "Kill the engine; read ready.", "Start it again with the same bundle; wait for ready.", "Ask."])
+    add("RDY-05", "ready", "S1", {"ready in step 1": True, "ready in step 2": False}, steps=[
+        "Active policy and engine: answers-v1.", "Kill the engine; read ready."])
     add("OUT-01", "adapter", "S1", {by_hand: {"secondsMoreThan": 1}, "step 1": REFUSED, "step 1, name": "OPA_UNAVAILABLE", "step 2": allow, "seconds of step 2, at most": 0.5, connections: 1, once: 2}, ask="wait", steps=[
         "Ask.", "At once: ask inputs/view.json."])
-    add("OUT-02", "adapter", "S1", {"outcome": REFUSED, "outcome, name": "OPA_UNAVAILABLE", connections: 1, "seconds until the refusal, at most": 1.0}, ask="wait", steps=[
+    add("OUT-02", "adapter", "S1", {"outcome": REFUSED, "outcome, name": "OPA_UNAVAILABLE", connections: 1, "seconds until the refusal, at most": 1.0, "engine": {"status": 200}}, ask="wait", steps=[
         "Ask.", "After 0.2 s kill the engine (SIGKILL)."])
     add("OUT-03", "adapter", "S1", {"step 2": REFUSED, "step 4": allow}, steps=[
         "Pause the engine (SIGSTOP).", "Ask.", "Let the engine go on (SIGCONT).", "Ask inputs/both.json."])

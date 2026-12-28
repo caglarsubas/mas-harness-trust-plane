@@ -7,6 +7,7 @@ import json
 import os
 import threading
 import time
+import traceback
 import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -26,12 +27,17 @@ from tests.engine.trust_material import TrustMaterial, now
 
 
 WINDOW_SECONDS = 60.0
-HOME = "acme.one"
 CONTENT_TYPES = {"PUT.rego": "text/plain", "PATCH.json": "application/json-patch+json"}
 
 
 class CaseVoid(RuntimeError):
     pass
+
+
+def unforeseen(exc: Exception) -> str:
+    """The error's type and the place in our own files. Its text could hold a value of the set."""
+    ours = [frame for frame in traceback.extract_tb(exc.__traceback__) if Path(frame.filename).parent == Path(__file__).parent]
+    return f"an unforeseen error: {type(exc).__name__}" + (f" at {Path(ours[-1].filename).name}:{ours[-1].lineno}" if ours else "")
 
 
 class CaseRun:
@@ -46,6 +52,8 @@ class CaseRun:
         self.peer: runner.Listener | None = None
         self.arguments: list[str] = []
         self.started = 0
+        self.gone = True  # what the steps say, not what the process does: no engine has to live now
+        self.by_the_runner: list[dict[str, Any]] = []
         self.last_question = str(case.input)
         self.zero_expected = {
             word.kind for line in case.expect for word in [vectors.read_word(line["at"])]
@@ -85,7 +93,30 @@ class CaseRun:
 
     def start(self, start: str, policy: str) -> None:
         self.arguments = self.place(start, policy)
-        self.engine.start_with(self.arguments)
+        self.begin(self.arguments)
+
+    def begin(self, arguments: list[str], **more: Any) -> None:
+        self.engine.start_with(arguments, **more)
+        self.gone = False
+
+    def must_live(self, when: str) -> None:
+        """An engine that no step has ended must be there. One that ended by itself makes the case void, whatever was refused then."""
+        if not self.gone and not self.engine.alive:
+            self.voids.append(f"the engine ended by itself, end code {self.engine.end_code}, seen {when}")
+            self.gone = True
+
+    def moment(self, number: int) -> dict[str, object]:
+        """What the record says beside each question: the step, and who could answer it."""
+        peer = "our own listener" if self.peer is not None else "nobody: no engine runs"
+        return {"step": number, "askedOf": peer if self.gone else f"engine start {self.engine.starts}"}
+
+    def straight(self, why: str, number: int, method: str, path: str, body: bytes = b"", **more: Any) -> tuple[int, bytes]:
+        """A question of the runner itself, past the adapter, kept as it was sent and answered."""
+        entry = {"why": why, **self.moment(number), "method": method, "path": path, "atSecond": runner.clock(), "sent": base64.b64encode(body).decode("ascii"), **more}
+        self.by_the_runner.append(entry)
+        status, answer = runner.raw_request(method, path, body, **more)
+        entry.update(seconds=runner.clock() - entry["atSecond"], status=status, response=base64.b64encode(answer).decode("ascii"))
+        return status, answer
 
     # the adapter and the service
 
@@ -99,9 +130,9 @@ class CaseRun:
         if case.through == "adapter":
             return
         files = [name for name in [case.input, *(step.words.get("file") for step in case.steps)] if name]
-        organizations = [self.set.question(name, case.activePolicy)["organizationId"] for name in files] or [HOME]
-        self.home = organizations[0]
-        self.material = TrustMaterial(self.engine.folder, sorted(set(organizations)))
+        self.home = case.organization  # the policy's; a question may name another one, and gets a token for that
+        asking = {self.set.question(name, case.activePolicy)["organizationId"] for name in files}
+        self.material = TrustMaterial(self.engine.folder, sorted({self.home, *asking}))
         cache = DecisionCache()
         self.manager = PolicyManager(cache.clear)
         self.service = DecisionService(
@@ -117,8 +148,11 @@ class CaseRun:
 
     def ask(self, name: str, number: int) -> dict[str, Any]:
         question = self.set.question(name, self.case.activePolicy)
-        listening = self.engine.alive or self.peer is not None
+        self.must_live(f"before the question of step {number}")
+        listening = self.peer is not None or not self.gone
         before = self.session.sockets.established if self.session else 0
+        if self.session is not None:
+            self.session.context = self.moment(number)
         began = time.monotonic()
         if self.session is None:
             outcome: dict[str, Any] = {"allowed": False, "refused": True, "name": "ENDPOINT_REFUSED", "decision": None}
@@ -134,6 +168,7 @@ class CaseRun:
         meant = "questions" in self.zero_expected or ("connections" in self.zero_expected and number == self.counted)
         if outcome["refused"] and listening and not outcome["connections"] and not meant and self.case.id not in vectors.NOT_ASKED_ON_PURPOSE:
             self.voids.append("a refusal whose question did not reach the engine")
+        self.must_live(f"after the question of step {number}")
         return outcome
 
     def ask_service(self, service: DecisionService, question: dict[str, Any]) -> dict[str, Any]:
@@ -151,6 +186,25 @@ class CaseRun:
         reason = "ALLOW" if answer["allowed"] is True and answer["reasonCode"] is None else answer["reasonCode"]
         shown = {"allowed": answer["allowed"], "reasonCode": reason, "obligations": answer["obligations"]}
         return {"allowed": answer["allowed"], "refused": False, "name": None, "decision": shown}
+
+    def ready_in(self, number: int) -> bool:
+        """No is an answer only if it can be shown: a whole reply, or, where a step has ended the engine, a try that failed."""
+        self.must_live(f"before the ready check of step {number}")
+        tried = 0
+        if self.session is not None:
+            self.session.context, tried = self.moment(number), len(self.session.record)
+        ready = self.ready()
+        shown = self.session.record[tried:] if self.session is not None else []
+        if not ready and not (shown and ("status" in shown[-1] or self.gone)):
+            self.not_shown = f"not ready in step {number}, but no whole answer of the engine says so"
+        else:
+            self.not_shown = ""
+        return ready
+
+    def keep_ready(self, number: int, ready: bool) -> None:
+        self.measured[("ready", number)] = ready
+        if self.not_shown:
+            self.voids.append(self.not_shown)
 
     def ready(self) -> bool:
         if self.service is not None:
@@ -170,14 +224,16 @@ class CaseRun:
             number = index + 1 if steps else 0
             following = steps[index + 1] if index + 1 < len(steps) else None
             for operation, detail in step.operations:
+                self.must_live(f"in step {number}, before: {operation}")
                 if operation == "ask":
                     self.asked[number] = self.ask_in_time(step, number, detail, following)
                 else:
                     self.do(operation, step, number)
             if vectors.Word("ready", number) in wanted and ("ready", number) not in self.measured:
-                self.measured[("ready", number)] = self.ready()
+                self.keep_ready(number, self.ready_in(number))
             if vectors.Word("health", number) in wanted:
-                self.measured[("health", number)] = runner.raw_request("GET", "/health")[0]
+                self.measured[("health", number)] = self.straight("health", number, "GET", "/health")[0]
+        self.must_live("after the last step")
 
     def ask_in_time(self, step: vectors.Step, number: int, which: str | None, following: vectors.Step | None) -> dict[str, Any]:
         if which == "own":
@@ -189,11 +245,23 @@ class CaseRun:
         if following is None or not following.does("kill during"):
             return self.ask(self.last_question, number)
         result: list[dict[str, Any]] = []
-        asking = threading.Thread(target=lambda: result.append(self.ask(self.last_question, number)))
+        broken: list[BaseException] = []
+
+        def ask() -> None:
+            try:
+                result.append(self.ask(self.last_question, number))
+            except (Exception, runner.RunRefused) as exc:
+                broken.append(exc)
+
+        asking = threading.Thread(target=ask)
         asking.start()
         time.sleep(float(following.words["after"]))
+        self.must_live("before the kill during the question")
+        self.gone = True
         self.engine.kill()
         asking.join(30)
+        if broken:
+            raise broken[0]
         if not result:
             raise CaseVoid("the question did not end")
         return result[0]
@@ -202,6 +270,7 @@ class CaseRun:
         if operation in {"first", "kill during"}:
             return
         if operation == "kill":
+            self.gone = True
             self.engine.kill()
         elif operation == "wait":
             time.sleep(max(0.0, self.asked[1]["ended"] + float(step.words["until"]) - time.monotonic()))
@@ -210,13 +279,14 @@ class CaseRun:
         elif operation == "resume":
             self.engine.resume()
         elif operation == "start again":
-            self.engine.start_with(self.arguments)
+            self.begin(self.arguments)
         elif operation == "wait for ready":
             limit = time.monotonic() + 10
-            while not (ready := self.ready()) and time.monotonic() < limit:
+            while not (ready := self.ready_in(number)) and time.monotonic() < limit:
                 time.sleep(0.1)
-            self.measured[("ready", number)] = ready
+            self.keep_ready(number, ready)
         elif operation == "replace":
+            self.gone = True
             self.engine.stop()
             self.start("S1", step.words.get("engine", self.case.activePolicy))
         elif operation == "activate":
@@ -228,15 +298,15 @@ class CaseRun:
             if back.policy_digest != self.set.policies[step.words["policy"]].digest:
                 raise CaseVoid("the roll back went to another policy")
         elif operation == "write":
-            self.measured[("write", 0)] = self.write()
+            self.measured[("write", 0)] = self.write(number)
         else:
             raise CaseVoid(f"operation without a hand: {operation}")
 
-    def write(self) -> tuple[int, bytes]:
+    def write(self, number: int) -> tuple[int, bytes]:
         write = self.case.write
         path = write["path"]
         if vectors.WRITE_ID in path:
-            status, body = runner.raw_request("GET", "/v1/policies")
+            status, body = self.straight("the policy to write to", number, "GET", "/v1/policies")
             try:
                 name = json.loads(body)["result"][0]["id"]
             except (ValueError, KeyError, IndexError, TypeError):
@@ -244,17 +314,20 @@ class CaseRun:
             path = path.replace(vectors.WRITE_ID, urllib.parse.quote(name, safe="-._").replace("~", "%7E"))
         body = self.set.files[write["body"]] if write["body"] else b""
         kind = f"{write['method']}.{str(write['body']).rsplit('.', 1)[-1]}"
-        return runner.raw_request(write["method"], path, body, content_type=CONTENT_TYPES.get(kind, "application/json"))
+        return self.straight("engine, the write", number, write["method"], path, body, content_type=CONTENT_TYPES.get(kind, "application/json"))
 
     # what is measured around the steps
 
     def maker(self) -> None:
         policy = self.set.policies[self.case.policy]
         if policy.data is not None:
-            self.measured[("digest", 0)] = policy.digest
+            self.measured[("digest", 0)] = policy.digest  # of the files; it stays only where no bundle is made
         try:
-            runner.pack_engine_bundle(policy.digest if policy.data is not None else "sha256:" + "0" * 64, policy.data or b"", list(policy.modules))
+            packed = runner.pack_engine_bundle(policy.digest if policy.data is not None else "sha256:" + "0" * 64, policy.data or b"", list(policy.modules))
             self.measured[("maker", 0)] = {"bundle": "made"}
+            revision, inside = runner.read_bundle(packed)
+            true = inside.digest if inside.data is not None else "no digest"
+            self.measured[("digest", 0)] = revision if revision == true else f"the bundle says {revision}, the files in it have {true}"
         except EngineBundleError as exc:
             self.measured[("maker", 0)] = {"bundle": None}
             self.measured[("maker file", 0)] = str(exc)
@@ -263,14 +336,15 @@ class CaseRun:
         counter = runner.LeaveCounter()
         try:
             began = time.monotonic()
-            self.engine.start_with(self.place(self.case.start, self.case.policy), environment=counter.environment())
+            self.begin(self.place(self.case.start, self.case.policy), environment=counter.environment())
             while self.engine.alive and not self.enough(counter.count()) and (left := began + self.window - time.monotonic()) > 0:
                 time.sleep(min(0.25, left))
             if not self.engine.alive:
-                raise CaseVoid("the engine ended by itself")
+                raise CaseVoid(f"the engine ended by itself, end code {self.engine.end_code}")
             self.measured[("leaving", 0)] = counter.count()
             self.measured[("seconds watched", 0)] = time.monotonic() - began
         finally:
+            self.measured[("leaving, its parts", 0)] = counter.parts()
             self.engine.stop()
             counter.close()
 
@@ -281,15 +355,22 @@ class CaseRun:
 
     def by_hand(self) -> None:
         """The engine's own answer to the case's question. After a kill or a change of the engine a fresh one gives it."""
-        if any(step.does(word) for step in self.case.steps for word in ("kill", "kill during", "replace", "start again")):
+        fresh = any(step.does(word) for step in self.case.steps for word in ("kill", "kill during", "replace", "start again"))
+        if fresh:
+            self.gone = True
             self.engine.stop()
-            self.engine.start_with(self.place(self.case.start, self.case.policy))
+            self.begin(self.place(self.case.start, self.case.policy))
+        self.must_live("before the question by hand")
         question = canonical_json({"input": self.set.question(self.case.input, self.case.activePolicy)})
-        began = time.monotonic()
-        answer = runner.raw_request("POST", f"{OPA_PATH}?provenance=true", question, timeout=60)
-        self.measured[("by hand", 0)] = time.monotonic() - began
+        answer = self.straight("engine", 0, "POST", f"{OPA_PATH}?provenance=true", question, timeout=60)
+        self.by_the_runner[-1]["freshForThisQuestion"] = fresh
         if answer[0]:
             self.measured[("engine", 0)] = answer
+        if answer[0] == 200:
+            self.measured[("by hand", 0)] = self.by_the_runner[-1]["seconds"]
+        elif "by hand" in self.case.kinds():
+            self.voids.append(f"the engine gave no answer by hand, status {answer[0]}")
+        self.must_live("after the question by hand")
 
     def sums(self) -> None:
         asks = list(self.asked.values())
@@ -305,12 +386,11 @@ class CaseRun:
         refused = [outcome["seconds"] for outcome in asks if outcome["refused"]]
         if refused:
             self.measured[("refusal seconds", 0)] = refused[0]
-        probes = self.session.sockets.established if self.session else 0
-        self.measured[("questions", 0)] = probes if self.case.through == "ready" else sum(outcome["connections"] for outcome in asks)
+        self.measured[("questions", 0)] = sum(outcome["connections"] for outcome in asks)  # none of the ready check or of the runner
 
     def run(self) -> dict[str, Any]:
         case, listeners = self.case, []
-        log = ""
+        log, began = "", runner.clock()
         variables = {**{name: "" for name in vectors.PROXY_VARIABLES}, **(case.get("environment") or {})}
         try:
             if case.through == "maker":
@@ -338,14 +418,21 @@ class CaseRun:
                 self.by_hand()
         except (CaseVoid, runner.RunRefused, PolicyDenied) as exc:
             self.voids.append(str(exc))
-            if self.engine.starts and self.engine.log().exists():
-                log = self.engine.log().read_bytes()[-2000:].decode("utf-8", "replace")
+        except Exception as exc:
+            self.voids.append(unforeseen(exc))
         finally:
+            if self.voids and self.engine.starts and self.engine.log().exists():
+                log = self.engine.log().read_bytes()[-2000:].decode("utf-8", "replace")
             self.engine.stop()
             for listener in listeners:
                 listener.close()
         result = vectors.judge(case, self.measured, self.voids)
-        return {**result, **({"started": case.started} if case.started else {}), "measured": self.shown(), "exchanges": self.session.record if self.session else [], **({"log": log} if log else {})}
+        return {
+            **result, **({"started": case.started} if case.started else {}), "measured": self.shown(),
+            "exchanges": self.session.record if self.session else [], "byTheRunner": self.by_the_runner, "starts": self.engine.history,
+            "listeners": [{"port": listener.port, "connections": listener.connections, "targets": listener.targets} for listener in listeners],
+            "atSecond": began, "seconds": runner.clock() - began, **({"log": log} if log else {}),
+        }
 
     def reply(self, name: str) -> bytes:
         reply = json.loads(self.set.filled(name, self.case.activePolicy))
@@ -360,8 +447,6 @@ class CaseRun:
                 value = {"status": value[0], "body": base64.b64encode(value[1]).decode("ascii")}
             elif kind == "outcome":
                 value = {name: value[name] for name in ("allowed", "refused", "decision", "connections")}
-            elif isinstance(value, float):
-                value = round(value, 3)
             result[f"{kind} {step}" if step else kind] = value
         return result
 
@@ -369,10 +454,15 @@ class CaseRun:
 def run_set(
     found: vectors.VectorSet, program: Sequence[str], done: Callable[[dict[str, Any]], None] = lambda entry: None, *, window: float = WINDOW_SECONDS,
 ) -> list[dict[str, Any]]:
-    """Plays every case. `done` gets each finished one at once, before its control is looked at."""
+    """Plays every case. `done` gets each finished one at once, before its control is looked at. No error in one case ends the run."""
     results = []
     for case in found.cases:
-        with runner.new_folder() as folder:
-            results.append(CaseRun(found, case, program, Path(folder), window).run())
-        done(results[-1])
+        try:
+            with runner.new_folder() as folder:
+                entry = CaseRun(found, case, program, Path(folder), window).run()
+        except (Exception, runner.RunRefused) as exc:
+            said = unforeseen(exc) if isinstance(exc, Exception) else str(exc)
+            entry = {"id": case.id, "verdict": "VOID", "failed": [], "void": [said], "finerFailed": [], "unseen": [], "measured": {}, "exchanges": []}
+        results.append(entry)
+        done(entry)
     return vectors.settle(results)
