@@ -53,6 +53,7 @@ class CaseRun:
         self.arguments: list[str] = []
         self.started = 0
         self.gone = True  # what the steps say, not what the process does: no engine has to live now
+        self.unanswered = False  # the running engine left a question or a ready check without a whole answer
         self.by_the_runner: list[dict[str, Any]] = []
         self.last_question = str(case.input)
         self.zero_expected = {
@@ -97,10 +98,13 @@ class CaseRun:
 
     def begin(self, arguments: list[str], **more: Any) -> None:
         self.engine.start_with(arguments, **more)
-        self.gone = False
+        self.gone = self.unanswered = False
 
-    def must_live(self, when: str) -> None:
-        """An engine that no step has ended must be there. One that ended by itself makes the case void, whatever was refused then."""
+    def must_live(self, when: str, *, patient: bool = False) -> None:
+        """An engine that no step has ended must be there. One that ended by itself makes the case void, whatever was refused then.
+        `patient` is the last look at an engine: if it left something without a whole answer, it may be about to end."""
+        if patient and self.unanswered and not self.gone:
+            self.engine.ends_within(1.0)
         if not self.gone and not self.engine.alive:
             self.voids.append(f"the engine ended by itself, end code {self.engine.end_code}, seen {when}")
             self.gone = True
@@ -146,11 +150,13 @@ class CaseRun:
     def activate(self, name: str) -> None:
         self.manager.activate(*self.material.signed(self.home, self.set.policies[name]), now=now())
 
-    def ask(self, name: str, number: int) -> dict[str, Any]:
+    def ask(self, name: str, number: int, *, arrives: bool = False) -> dict[str, Any]:
+        """`arrives`: the engine ends only after the question has reached it. Then a refusal without a connection never counts,
+        however late this thread began."""
         question = self.set.question(name, self.case.activePolicy)
         self.must_live(f"before the question of step {number}")
         listening = self.peer is not None or not self.gone
-        before = self.session.sockets.established if self.session else 0
+        before, asked = (self.session.sockets.established, len(self.session.record)) if self.session else (0, 0)
         if self.session is not None:
             self.session.context = self.moment(number)
         began = time.monotonic()
@@ -166,10 +172,17 @@ class CaseRun:
         outcome["ended"] = time.monotonic()
         outcome["connections"] = (self.session.sockets.established if self.session else 0) - before
         meant = "questions" in self.zero_expected or ("connections" in self.zero_expected and number == self.counted)
-        if outcome["refused"] and listening and not outcome["connections"] and not meant and self.case.id not in vectors.NOT_ASKED_ON_PURPOSE:
+        arrives = arrives or (listening and not meant and self.case.id not in vectors.NOT_ASKED_ON_PURPOSE)
+        if outcome["refused"] and arrives and not outcome["connections"]:
             self.voids.append("a refusal whose question did not reach the engine")
+        self.unanswered = self.unanswered or (outcome["refused"] and not self.whole(asked))
         self.must_live(f"after the question of step {number}")
         return outcome
+
+    def whole(self, since: int) -> bool:
+        """Did the last exchange since then get a whole answer?"""
+        shown = self.session.record[since:] if self.session is not None else []
+        return bool(shown) and "status" in shown[-1]
 
     def ask_service(self, service: DecisionService, question: dict[str, Any]) -> dict[str, Any]:
         client = service.opa
@@ -194,6 +207,7 @@ class CaseRun:
         if self.session is not None:
             self.session.context, tried = self.moment(number), len(self.session.record)
         ready = self.ready()
+        self.unanswered = self.unanswered or (not ready and not self.whole(tried))
         shown = self.session.record[tried:] if self.session is not None else []
         if not ready and not (shown and ("status" in shown[-1] or self.gone)):
             self.not_shown = f"not ready in step {number}, but no whole answer of the engine says so"
@@ -224,7 +238,8 @@ class CaseRun:
             number = index + 1 if steps else 0
             following = steps[index + 1] if index + 1 < len(steps) else None
             for operation, detail in step.operations:
-                self.must_live(f"in step {number}, before: {operation}")
+                ends = operation in {"kill", "replace"} or (operation == "ask" and following is not None and following.does("kill during"))
+                self.must_live(f"in step {number}, before: {operation}", patient=ends)
                 if operation == "ask":
                     self.asked[number] = self.ask_in_time(step, number, detail, following)
                 else:
@@ -233,7 +248,7 @@ class CaseRun:
                 self.keep_ready(number, self.ready_in(number))
             if vectors.Word("health", number) in wanted:
                 self.measured[("health", number)] = self.straight("health", number, "GET", "/health")[0]
-        self.must_live("after the last step")
+        self.must_live("after the last step", patient=True)
 
     def ask_in_time(self, step: vectors.Step, number: int, which: str | None, following: vectors.Step | None) -> dict[str, Any]:
         if which == "own":
@@ -249,7 +264,7 @@ class CaseRun:
 
         def ask() -> None:
             try:
-                result.append(self.ask(self.last_question, number))
+                result.append(self.ask(self.last_question, number, arrives=True))
             except (Exception, runner.RunRefused) as exc:
                 broken.append(exc)
 
@@ -457,12 +472,13 @@ def run_set(
     """Plays every case. `done` gets each finished one at once, before its control is looked at. No error in one case ends the run."""
     results = []
     for case in found.cases:
+        entry: dict[str, Any] = {"id": case.id, "verdict": "VOID", "failed": [], "void": [], "finerFailed": [], "unseen": [], "measured": {}, "exchanges": []}
         try:
             with runner.new_folder() as folder:
                 entry = CaseRun(found, case, program, Path(folder), window).run()
-        except (Exception, runner.RunRefused) as exc:
+        except (Exception, runner.RunRefused) as exc:  # a case that was played keeps what it had, also if its folder stays
             said = unforeseen(exc) if isinstance(exc, Exception) else str(exc)
-            entry = {"id": case.id, "verdict": "VOID", "failed": [], "void": [said], "finerFailed": [], "unseen": [], "measured": {}, "exchanges": []}
+            entry = {**entry, "verdict": "VOID", "void": [*entry["void"], said]}
         results.append(entry)
         done(entry)
     return vectors.settle(results)

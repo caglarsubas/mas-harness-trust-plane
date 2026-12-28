@@ -12,6 +12,8 @@ import io
 import json
 import os
 import re
+import socket
+import socketserver
 import sys
 import tarfile
 import time
@@ -61,6 +63,11 @@ def main() -> None:
         except OSError:
             pass
 
+    class Server(ThreadingHTTPServer):
+        def server_bind(self) -> None:
+            """The shipped one also looks up this machine's name. Where no file answers that, it would count as a try to leave."""
+            socketserver.TCPServer.server_bind(self)
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status: int, document: object) -> None:
             body = json.dumps(document).encode()
@@ -76,7 +83,10 @@ def main() -> None:
 
         def do_POST(self) -> None:
             question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["input"]
-            if answers.get("ends") == "at a question":
+            if answers.get("ends") == "a while after a question":  # as a big process does: first its sockets are gone, then it
+                self.connection.shutdown(socket.SHUT_RDWR)
+                time.sleep(0.4)
+            if "ends" in answers:
                 os._exit(7)
             if "call" in answers:
                 try:
@@ -102,7 +112,7 @@ def main() -> None:
             return None
 
     print("environment", sorted(os.environ), flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8181), Handler).serve_forever()
+    Server(("127.0.0.1", 8181), Handler).serve_forever()
 
 
 if __name__ == "__main__":

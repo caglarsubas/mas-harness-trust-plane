@@ -13,7 +13,8 @@ the set, of the four adapter files, of the engine file, and one over every file 
 program that starts the run. `run` prints the same line before its first start.
 `run` writes the record once, at its end. Beside it, verdicts-running.txt gets one line for each finished case at once,
 and its first line says whether the run has ended. Then the probes of the adapter's author run, which are no part of
-the set, and author-probes.json gets their outcome. With `--approved FILE` the line must be the one in that file, which
+the set, and author-probes.json gets their outcome. texts-apart.json holds each text of those two that would keep a file
+from coming home from a rented machine. With `--approved FILE` the line must be the one in that file, which
 also names the commit and the tree for the record.
 End codes of `run`: 0 every case passed, with every finer line; 4 every case passed, but not every finer line; 1 some
 case did not pass; 2 refused.
@@ -75,7 +76,14 @@ READINGS = (
     "that answered it. After a kill, a replacement or a new start, that is a fresh one with the case's first policy.",
     "Attempts to leave are the connections to a listener that stands in the engine's environment as its proxy and, on Linux, the "
     "packets without a route and the datagrams to a closed port of the whole network. A connection to another loopback port is not counted.",
+    "Where textApart stands, there was a text with an address, an e-mail address or a home folder in it. Behind it is the text's sha256 "
+    "(of its UTF-8), and texts-apart.json holds the text under that digest. Every verdict was reached on the whole texts.",
 )
+# The two patterns of the cloud kit's collect.sh, which brings a rented machine's files home: a file with a match of the first
+# one stays behind, a match of the second one is written over. The packing script compares both with the kit's own file. A text
+# is looked at as JSON writes it, for that is what the kit sees; no match reaches over a text's end, for none holds a quote.
+CARRIER = (r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]+|://", r'/[h]ome/[^ :"]+')
+HELD_BACK = re.compile("|".join(CARRIER))
 _BEGAN = time.monotonic()
 
 
@@ -104,28 +112,46 @@ ADAPTER = (
     "src/planeon_trust/common/opa.py", "src/planeon_trust/common/decision.py", "src/planeon_trust/common/engine_bundle.py",
     "deploy/helm/policy-decision/templates/deployment.yaml",
 )
-DECIDING = ("adoption/opa", "deploy/helm/policy-decision", "src", "tests/engine")
+# tests/__init__.py runs before anything out of tests/engine does.
+DECIDING = ("adoption/opa", "deploy/helm/policy-decision", "src", "tests/__init__.py", "tests/engine")
+
+
+def deciding_files(started_by: Path | None) -> dict[str, Path]:
+    """Every file here that decides a verdict, and the program that starts the run."""
+    found = {} if started_by is None else {"start_run.py": started_by}
+    for path in (item for name in DECIDING for item in (ROOT / name, *(ROOT / name).rglob("*"))):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise RunRefused("the code holds something that is no plain file")
+        if path.is_file():
+            found[path.relative_to(ROOT).as_posix()] = path
+    return found
+
+
+def digest_of(files: Mapping[str, Path]) -> dict[str, Any]:
+    """One digest over the files: the lines `sha256  name`, sorted by name, as sha256sum writes them."""
+    lines = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}\n" for name, path in sorted(files.items()))
+    return {"files": len(files), "sha256": hashlib.sha256(lines.encode("utf-8")).hexdigest()}
 
 
 def code_digest(started_by: Path | None) -> dict[str, Any]:
-    """One digest over every file that decides a verdict: the lines `sha256  name`, sorted by name, as sha256sum writes them."""
-    found = {} if started_by is None else {"start_run.py": started_by}
-    for path in (item for part in DECIDING for item in (ROOT / part).rglob("*") if item.is_symlink() or not item.is_dir()):
-        if path.is_symlink() or not path.is_file():
-            raise RunRefused("the code holds something that is no plain file")
-        found[path.relative_to(ROOT).as_posix()] = path
-    lines = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}\n" for name, path in sorted(found.items()))
-    return {"files": len(found), "sha256": hashlib.sha256(lines.encode("utf-8")).hexdigest()}
+    return digest_of(deciding_files(started_by))
 
 
 def software() -> dict[str, Any]:
-    versions: dict[str, str | None] = {}
+    """Python and the packages: each one's version, and one digest over its files as they are installed. Left out is what the
+    installer writes: compiled copies and the package's .dist-info folder. So the wheel's own files give the same digest. A listed
+    file that is gone is missing in the digest too; Python 3.12 itself leaves it out."""
+    found: dict[str, Any] = {}
     for name in PACKAGES:
         try:
-            versions[name] = importlib.metadata.version(name)
+            package = importlib.metadata.distribution(name)
         except importlib.metadata.PackageNotFoundError:
-            versions[name] = None
-    return {"python": f"{platform.python_implementation()} {platform.python_version()}", "packages": versions}
+            found[name] = None
+            continue
+        own = {item.as_posix(): Path(str(package.locate_file(item))) for item in package.files or ()
+               if item.suffix != ".pyc" and not item.parts[0].endswith(".dist-info")}
+        found[name] = {"version": package.version, **digest_of(own)}
+    return {"python": f"{platform.python_implementation()} {platform.python_version()}", "packages": found}
 
 
 def require_known_engine(program: Path) -> tuple[str, str, str]:
@@ -166,7 +192,8 @@ class Listener:
         except OSError as exc:
             raise RunRefused(f"port {port} is taken") from exc
         self.port = self._server.getsockname()[1]
-        threading.Thread(target=self._serve, daemon=True).start()
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+        self._thread.start()
 
     def _serve(self) -> None:
         while True:
@@ -204,7 +231,12 @@ class Listener:
         return data
 
     def close(self) -> None:
+        """The port is free afterwards. On Linux a thread that waits in accept() keeps a closed socket listening; the shutdown
+        wakes it. macOS may refuse that shutdown, but there the close wakes the thread."""
+        with contextlib.suppress(OSError):
+            self._server.shutdown(socket.SHUT_RDWR)
         self._server.close()
+        self._thread.join(5)  # it may still read a request, for two seconds
 
 
 class LeaveCounter:
@@ -291,6 +323,12 @@ class Engine:
     def end_code(self) -> int | None:
         """Of a process that ended and that nobody has taken away yet."""
         return None if self.process is None else self.process.poll()
+
+    def ends_within(self, seconds: float) -> None:
+        """Waits for the process's end, but no longer. A process that ends has closed its sockets some time before."""
+        if self.process is not None:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                self.process.wait(seconds)
 
     def pause(self) -> None:
         self._signal(signal.SIGSTOP)
@@ -562,6 +600,40 @@ class RunningVerdicts:
         self._file.close()
 
 
+class TextsApart:
+    """Writes the record and the probes so that no text in them, whoever wrote it, keeps the file from coming home as it is."""
+
+    NAME = "texts-apart.json"
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._texts: dict[str, str] = {}
+
+    def _digest(self, text: object) -> str | None:
+        """None for a text that may stay. Any other is kept apart under its digest."""
+        if not isinstance(text, str) or not HELD_BACK.search(json.dumps(text)):
+            return None
+        digest = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+        self._texts[digest] = text
+        return digest
+
+    def _kept(self, value: Any) -> Any:
+        if isinstance(value, Mapping):
+            return {f"textApart {digest}" if (digest := self._digest(name)) else name: self._kept(item) for name, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self._kept(item) for item in value]
+        return {"textApart": digest} if (digest := self._digest(value)) else value
+
+    def write(self, out: Path, document: Mapping[str, Any]) -> None:
+        """The texts first, with those of an earlier document, so that no digest stands without its text. Their file is whole
+        at every moment."""
+        body = json.dumps(self._kept(document), indent=1, sort_keys=True) + "\n"
+        new = self._path.with_name(f"{self._path.name}.new")
+        new.write_text(json.dumps(self._texts, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        new.replace(self._path)
+        out.write_text(body, encoding="utf-8")
+
+
 def run(root: Path, seal: str, program: Path, out: Path, approved: Path | None = None, started_by: Path | None = None) -> int:
     from tests.engine import author_probes
     from tests.engine.case_run import run_set
@@ -571,8 +643,8 @@ def run(root: Path, seal: str, program: Path, out: Path, approved: Path | None =
     here = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
     if here != wanted:
         raise RunRefused(f"this engine file is for {wanted}, not for {here}")
-    running, probes = out.with_name(RunningVerdicts.NAME), out.with_name("author-probes.json")
-    if out.exists() or running.exists() or probes.exists():
+    running, probes, texts = (out.with_name(name) for name in (RunningVerdicts.NAME, "author-probes.json", TextsApart.NAME))
+    if any(path.exists() for path in (out, running, probes, texts)):
         raise RunRefused("a record exists already")
     if FOLDER.is_symlink() or FOLDER.exists():
         raise RunRefused(f"{FOLDER} exists already")
@@ -580,15 +652,15 @@ def run(root: Path, seal: str, program: Path, out: Path, approved: Path | None =
     before = digests(found, digest, started_by)
     source = {"commit": None, "tree": None} if approved is None else require_approved(before, json.loads(approved.read_text(encoding="ascii")))
     print(json.dumps(before), flush=True)
-    lines = RunningVerdicts(running, len(found.cases))
+    lines, apart = RunningVerdicts(running, len(found.cases)), TextsApart(texts)
     try:
         results = run_set(found, [str(program.resolve())], lines.add)
-        write_record(out, found, {**before, **source}, wanted, use, results)
+        apart.write(out, record_of(found, {**before, **source}, wanted, use, results))
         lines.end()
     finally:
         lines.close()
     print(json.dumps(verdicts(results), indent=1), flush=True)
-    author_probes.write(probes, [str(program.resolve())], digest)
+    apart.write(probes, author_probes.play_all([str(program.resolve())], digest))
     return end_code(results)
 
 
@@ -598,17 +670,14 @@ def end_code(results: Sequence[Mapping[str, Any]]) -> int:
     return 4 if any(entry["finerFailed"] for entry in results) else 0
 
 
-def write_record(
-    out: Path, found: vectors.VectorSet, before: Mapping[str, Any], wanted: str, use: str, results: Sequence[Mapping[str, Any]],
-) -> None:
+def record_of(found: vectors.VectorSet, before: Mapping[str, Any], wanted: str, use: str, results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     seconds = clock()
-    record: dict[str, Any] = {
+    return {
         "engine": {"sha256": before["engine"], "platform": wanted, "use": use}, "vectors": vectors.summary(found),
         "adapter": before["adapter"], "code": before["code"], "commit": before["commit"], "tree": before["tree"], "software": software(),
         "time": {"secondZero": (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat(), "writtenAtSecond": seconds},
         "readings": READINGS, "startLine": chart_start_line("<bundle>"), "cases": results,
     }
-    out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def verdicts(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

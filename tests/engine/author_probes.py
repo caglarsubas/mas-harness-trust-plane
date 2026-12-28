@@ -14,7 +14,7 @@ import json
 import subprocess
 import time
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 from planeon_trust.common.canonical import canonical_json
 from planeon_trust.common.engine_bundle import EngineBundleError, _archive
@@ -172,13 +172,12 @@ def _guarded(action: Any, *arguments: Any) -> dict[str, Any]:
             return {"void": f"{type(exc).__name__}: {exc}"}
 
 
-def write(out: Path, program: Sequence[str], engine: str) -> None:
+def play_all(program: Sequence[str], engine: str) -> dict[str, Any]:
     probes = {}
     for name, wanted in WANTED.items():
         shown = _guarded(play, name, program)
         probes[name] = {"wanted": wanted, "asWanted": all(shown.get(word) == value for word, value in wanted.items()), "shown": shown}
-    document: Mapping[str, Any] = {
+    return {
         "about": "probes by the adapter's author, no part of the sealed set and of its verdicts", "engine": engine,
         "wantedIn": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "probes": probes, "builtIns": _guarded(built_ins, program),
     }
-    out.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")

@@ -5,6 +5,8 @@ import errno
 import hashlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -252,7 +254,7 @@ class RunTests(unittest.TestCase):
                 self.assertFalse(runner.FOLDER.exists())
 
     def test_every_file_that_decides_is_in_the_digest(self):
-        names = ["adoption/opa/ENGINE.json", "deploy/helm/policy-decision/values.yaml", "src/a/b.py", "tests/engine/vectors.py"]
+        names = ["adoption/opa/ENGINE.json", "deploy/helm/policy-decision/values.yaml", "src/a/b.py", "tests/__init__.py", "tests/engine/vectors.py"]
         with tempfile.TemporaryDirectory() as holder, mock.patch.object(runner, "ROOT", Path(holder)):
             for name in [*names, "README.md", "tests/other.py"]:
                 (runner.ROOT / name).parent.mkdir(parents=True, exist_ok=True)
@@ -262,8 +264,8 @@ class RunTests(unittest.TestCase):
             held = {**{name: name.encode() for name in names}, "start_run.py": b"starter"}
             lines = "".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name, body in sorted(held.items()))
             whole = runner.code_digest(starter)
-            self.assertEqual(whole, {"files": 5, "sha256": hashlib.sha256(lines.encode()).hexdigest()})
-            self.assertEqual(runner.code_digest(None)["files"], 4)
+            self.assertEqual(whole, {"files": 6, "sha256": hashlib.sha256(lines.encode()).hexdigest()})
+            self.assertEqual(runner.code_digest(None)["files"], 5)
             for path in [*(runner.ROOT / name for name in names), starter]:
                 body = path.read_bytes()
                 path.write_bytes(body + b" ")
@@ -272,10 +274,44 @@ class RunTests(unittest.TestCase):
             (runner.ROOT / "README.md").write_bytes(b"other")
             self.assertEqual(runner.code_digest(starter), whole)
             (runner.ROOT / "src/more.py").write_bytes(b"")
-            self.assertEqual(runner.code_digest(starter)["files"], 6)
+            self.assertEqual(runner.code_digest(starter)["files"], 7)
             (runner.ROOT / "src/link").symlink_to(runner.ROOT / "src/a")
             with self.assertRaisesRegex(runner.RunRefused, "no plain file"):
                 runner.code_digest(starter)
+            (runner.ROOT / "src/link").unlink()
+            (runner.ROOT / "tests/__init__.py").unlink()
+            with self.assertRaisesRegex(runner.RunRefused, "no plain file"):
+                runner.code_digest(starter)
+
+    def test_every_file_that_a_run_loads_is_in_the_digest(self):
+        """In a new Python, so that nothing counts which another test has loaded."""
+        with tempfile.TemporaryDirectory() as holder:
+            program = Path(holder) / "loads.py"
+            program.write_text(
+                "import json, sys\nsys.path[:0] = json.loads(sys.argv[1])\n"
+                "from tests.engine import run_opa_engine, vectors, case_run, author_probes\n"
+                "print(json.dumps([getattr(module, '__file__', None) for module in sys.modules.values()]))\n", encoding="ascii")
+            done = subprocess.run([sys.executable, "-I", "-B", str(program), json.dumps(sys.path)], capture_output=True, text=True, cwd=holder, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        root = runner.ROOT.resolve()
+        loaded = {path.relative_to(root).as_posix() for name in json.loads(done.stdout) if name and (path := Path(name).resolve()).is_relative_to(root)}
+        self.assertEqual(loaded - set(runner.deciding_files(None)), set())
+        self.assertLess({"tests/__init__.py", "tests/engine/case_run.py", "tests/engine/vectors.py", "src/planeon_trust/common/opa.py"}, loaded)
+
+    def test_the_packages_are_named_by_their_files(self):
+        with tempfile.TemporaryDirectory() as holder:
+            site = Path(holder)
+            files = {"made/__init__.py": b"1", "made/part.so": b"2", "made/__pycache__/part.pyc": b"3", "made-1.0.dist-info/METADATA": b"Name: made\nVersion: 1.0\n"}
+            for name, body in files.items():
+                (site / name).parent.mkdir(parents=True, exist_ok=True)
+                (site / name).write_bytes(body)
+            (site / "made-1.0.dist-info/RECORD").write_text("".join(f"{name},,\n" for name in [*files, "made/gone.py", "made-1.0.dist-info/RECORD"]), encoding="ascii")
+            with mock.patch.object(runner, "PACKAGES", ("made", "none")), mock.patch.object(sys, "path", [holder, *sys.path]):
+                found = runner.software()["packages"]
+                lines = "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in ("made/__init__.py", "made/part.so"))
+                self.assertEqual(found, {"made": {"version": "1.0", "files": 2, "sha256": hashlib.sha256(lines.encode()).hexdigest()}, "none": None})
+                (site / "made/part.so").write_bytes(b"other")
+                self.assertNotEqual(runner.software()["packages"]["made"], found["made"])
 
     def test_the_approved_line_is_this_one_and_names_its_source(self):
         found, source = {"set": "s", "code": {"files": 2, "sha256": "c"}}, {"commit": "a" * 40, "tree": "0" * 40}

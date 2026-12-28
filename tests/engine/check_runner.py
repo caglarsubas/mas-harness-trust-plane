@@ -15,7 +15,9 @@ import io
 import json
 import os
 import platform
+import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,17 @@ ALLOW = {"allowed": True, "reasonCode": "ALLOW", "obligations": [], "ttlSeconds"
 STUB = [sys.executable, "-B", str(Path(__file__).resolve().parent / "stub_engine.py")]
 MODULE = (("policy.rego", b"package planeon.authz\n"),)
 HERE = f"{platform.system().lower()}/{ {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine(), platform.machine()) }"
+
+
+# What the cloud kit looks for in a file on its way home, written here a second time: a match of the first two holds the file
+# back, a match of the last is written over.
+HELD_BACK = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]+|://|/[h]ome/[^ :\"]+"
+MAIL, HOUSE = "made-up" + "@" + "version.example.test", "/".join(("", "home", "made-up", "a"))
+
+
+def apart(*texts: str) -> dict[str, str]:
+    """What texts-apart.json holds for these texts."""
+    return {hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest(): text for text in texts}
 
 
 def setUpModule() -> None:
@@ -102,6 +115,46 @@ class RunnerTests(unittest.TestCase):
         self.engine.start(slow)
         self.assertEqual(self.session.ask(question("wait"), slow.digest)["refused"], "OPA_UNAVAILABLE")
         self.assertTrue(self.session.ask(question("view"), slow.digest)["allowed"])
+
+    def test_a_closed_listener_gives_its_port_back(self) -> None:
+        before = threading.enumerate()
+        for asked in (False, True, False):
+            listener = runner.Listener(18098)
+            if asked:  # one that connects and says nothing: the thread is reading then, for two seconds
+                self.addCleanup(socket.create_connection(("127.0.0.1", 18098)).close)
+                limit = time.monotonic() + 5
+                while not listener.connections and time.monotonic() < limit:
+                    time.sleep(0.01)
+                self.assertEqual(listener.connections, 1)
+            listener.close()
+            self.assertEqual(threading.enumerate(), before)
+            with self.assertRaises(ConnectionRefusedError):
+                socket.create_connection(("127.0.0.1", 18098), timeout=1)
+
+    def test_a_listener_is_woken_and_not_only_closed(self) -> None:
+        """As on Linux, where a close wakes nobody who waits in accept(); on another system no real socket shows that."""
+        class LikeLinux:
+            def __init__(self, *_) -> None:
+                self.woken = threading.Event()
+
+            def getsockname(self):
+                return ("127.0.0.1", 1)
+
+            def accept(self):
+                self.woken.wait(8)
+                raise OSError("no longer listening")
+
+            def shutdown(self, how) -> None:
+                self.woken.set() if how == socket.SHUT_RDWR else None
+                raise OSError("as macOS may say")
+
+            def close(self) -> None:
+                return None
+
+        before = threading.enumerate()
+        with mock.patch.object(runner.socket, "create_server", LikeLinux):
+            runner.Listener().close()
+        self.assertEqual(threading.enumerate(), before)
 
     def test_calls_to_the_outside_are_counted_with_a_control(self) -> None:
         counter = runner.LeaveCounter()
@@ -220,10 +273,7 @@ class AuthorProbeTests(unittest.TestCase):
 
     def play(self, program=STUB):
         runner.require_isolated()
-        with tempfile.TemporaryDirectory() as folder:
-            out = Path(folder) / "author-probes.json"
-            author_probes.write(out, program, "0" * 64)
-            return json.loads(out.read_text(encoding="utf-8"))
+        return json.loads(json.dumps(author_probes.play_all(program, "0" * 64), sort_keys=True))
 
     def test_every_probe_is_played_past_the_maker_and_counted(self) -> None:
         document = self.play()
@@ -298,6 +348,16 @@ class MadeUpSetTests(unittest.TestCase):
                     self.assertTrue(any("ended by itself, end code 7" in said for said in entry["void"]), (name, entry["void"]))
                     self.assertIn("environment", entry["log"])
 
+    def test_an_engine_that_is_about_to_end_is_noticed(self) -> None:
+        """Its connection is closed 0.4 s before the process is gone. No refusal of that time counts, also not if a step takes
+        the engine away before."""
+        wanted = {"BND-01": "after the last step", "BND-05": "in step 2, before: replace", "RDY-02": "after the last step"}
+        with ends("a while after a question"):
+            results = self.play(set(wanted))
+        for name, when in wanted.items():
+            self.assertEqual(results[name]["verdict"], "VOID", name)
+            self.assertIn(f"the engine ended by itself, end code 7, seen {when}", results[name]["void"])
+
     def test_not_ready_is_an_answer_only_if_it_can_be_shown(self) -> None:
         def refuse(*_args, **_kwargs):
             raise ConnectionRefusedError()
@@ -328,10 +388,10 @@ class MadeUpSetTests(unittest.TestCase):
         def fails(method, name):
             shipped = getattr(case_run.CaseRun, method)
 
-            def instead(run, *args):
+            def instead(run, *args, **more):
                 if run.case.id == name:
                     raise KeyError("CANARY")
-                return shipped(run, *args)
+                return shipped(run, *args, **more)
 
             return mock.patch.object(case_run.CaseRun, method, instead)
 
@@ -350,6 +410,37 @@ class MadeUpSetTests(unittest.TestCase):
         results = self.play({"ANS-01", "DOR-11"})
         self.assertEqual({entry["verdict"] for entry in results.values()}, {"VOID"})
         self.assertIn("exists already", results["ANS-01"]["void"][0])
+
+    def test_a_folder_that_stays_does_not_lose_the_case(self) -> None:
+        """The case was played and its folder cannot be removed: the entry stays, made void. The next case finds the folder."""
+        with mock.patch.object(runner.new_folder, "cleanup", side_effect=PermissionError("made up")):
+            results = self.play({"ANS-01", "ANS-02"})
+        shutil.rmtree(runner.FOLDER)
+        first, second = results["ANS-01"], results["ANS-02"]
+        self.assertEqual((first["verdict"], len(first["void"]), first["failed"]), ("VOID", 1, []))
+        self.assertIn("an unforeseen error: PermissionError at ", first["void"][0])
+        self.assertEqual([item["status"] for item in first["exchanges"]], [200])
+        self.assertEqual(first["measured"]["starts"], 1)
+        self.assertEqual((second["verdict"], second["exchanges"]), ("VOID", []))
+        self.assertIn("exists already", second["void"][0])
+
+    def test_a_question_that_starts_after_the_kill_proves_nothing(self) -> None:
+        """The engine is killed 0.2 s after the question. A thread that comes later meets nobody, and that is no refusal of
+        an engine that died during the question, also where no line counts the connections."""
+        def no_line_counts(files, cases):
+            case = next(case for case in cases if case["id"] == "OUT-02")
+            case["expect"] = [line for line in case["expect"] if not line["at"].startswith("connections")]
+
+        class Late(threading.Thread):
+            def run(self) -> None:
+                time.sleep(0.5)
+                super().run()
+
+        self.assertEqual(self.play({"OUT-02"}, no_line_counts)["OUT-02"]["verdict"], "PASSED")
+        with mock.patch.object(case_run.threading, "Thread", Late):
+            entry = self.play({"OUT-02"}, no_line_counts)["OUT-02"]
+        self.assertEqual((entry["verdict"], entry["void"]), ("VOID", ["a refusal whose question did not reach the engine"]))
+        self.assertEqual((entry["measured"]["outcome"]["refused"], entry["measured"]["outcome"]["connections"]), (True, 0))
 
     def test_the_record_says_who_was_asked_and_how_it_went(self) -> None:
         results = self.play({"ANS-01", "ANS-06", "BND-07", "DOR-03", "NET-01", "NET-05", "OUT-06", "RDY-03", "RDY-04"})
@@ -468,6 +559,9 @@ class MadeUpSetTests(unittest.TestCase):
         self.assertEqual([item["ended"] for item in results["ANS-01"]["starts"]], ["by itself"])
 
 
+NO_PROBES = mock.patch.object(author_probes, "play_all", return_value={"probes": {}})
+
+
 class CutRunTests(unittest.TestCase):
     """A run that is cut off keeps the verdicts it had; a window ends early only when nothing can change any more."""
 
@@ -515,7 +609,7 @@ class CutRunTests(unittest.TestCase):
             ("void over a failed line", both, 1, ["ANS-01 PASSED", "BND-04 VOID (failed lines inside)"],
              {"passed": 1, "failed": [], "void": ["BND-04"], "finerFailed": [], "remarks": ["BND-04 VOID (failed lines inside)"]}),
         ):
-            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.folder) as inner, mock.patch.object(author_probes, "write"), \
+            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.folder) as inner, NO_PROBES, \
                     mock.patch.object(self, "folder", Path(inner)):
                 self.assertEqual(self.run_here(play, "ANS-01", "BND-04", change=change), code)
                 self.assertEqual((Path(inner) / "verdicts-running.txt").read_text(encoding="ascii").splitlines()[1:], lines)
@@ -524,7 +618,7 @@ class CutRunTests(unittest.TestCase):
                 self.assertEqual(shown["failureWords"], {})
 
     def test_the_verdicts_are_shown_before_the_probes(self) -> None:
-        with mock.patch.object(author_probes, "write", side_effect=RuntimeError("made up")), self.assertRaisesRegex(RuntimeError, "made up"):
+        with mock.patch.object(author_probes, "play_all", side_effect=RuntimeError("made up")), self.assertRaisesRegex(RuntimeError, "made up"):
             self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "OUT-05")
         shown = json.loads(self.shown.split("\n", 1)[1])
         self.assertEqual((shown["passed"], shown["failureWords"]), (1, {"OUT-05": ["ConnectionRefusedError"]}))
@@ -534,7 +628,7 @@ class CutRunTests(unittest.TestCase):
         starter = self.folder / "starter.py"
         starter.write_text("made up\n", encoding="ascii")
         more = ("--approved", str(found), "--started-by", str(starter))
-        with mock.patch.object(author_probes, "write"), contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.dict(runner.ENGINES, {self.digest: (HERE, "test")}):
+        with contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.dict(runner.ENGINES, {self.digest: (HERE, "test")}):
             made_up_set.write_set(self.folder / "same", lambda files, cases: cases.__setitem__(slice(None), [case for case in cases if case["id"] == "ANS-01"]))
             seal = hashlib.sha256((self.folder / "same/SHA256SUMS").read_bytes()).hexdigest()
             self.assertEqual(runner.main(["digests", str(self.folder / "same"), "--seal", seal, "--engine", str(self.program), "--started-by", str(starter)]), 0)
@@ -549,13 +643,13 @@ class CutRunTests(unittest.TestCase):
                 self.assertEqual(self.said, f"run refused: differs from what was approved: {name}\n")
                 self.assertEqual([path.name for path in Path(inner).iterdir()], ["set"])
         found.write_text(json.dumps({**line, **source}), encoding="ascii")
-        with mock.patch.object(author_probes, "write"):
+        with NO_PROBES:
             self.assertEqual(self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "ANS-01", more=more), 0)
         self.assertEqual(json.loads(self.shown.split("\n", 1)[0]), line)
         record = json.loads((self.folder / "record.json").read_text(encoding="utf-8"))
         self.assertEqual({name: record[name] for name in ("commit", "tree", "code", "adapter")}, {**source, "code": line["code"], "adapter": line["adapter"]})
         self.assertEqual(record["software"]["python"], f"{platform.python_implementation()} {platform.python_version()}")
-        self.assertIsNotNone(record["software"]["packages"]["cryptography"])
+        self.assertEqual(record["software"], runner.software())
         self.assertEqual(record["readings"], list(runner.READINGS))
         self.assertGreater(record["time"]["writtenAtSecond"], record["cases"][0]["atSecond"])
 
@@ -607,6 +701,55 @@ class CutRunTests(unittest.TestCase):
         self.assertEqual([entry["verdict"] for entry in json.loads((self.folder / "record.json").read_text())["cases"]], ["PASSED"] * 3)
         probes = json.loads((self.folder / "author-probes.json").read_text())
         self.assertEqual((probes["engine"], {entry["asWanted"] for entry in probes["probes"].values()}), (self.digest, {True}))
+        texts = json.loads((self.folder / "texts-apart.json").read_text())
+        (digest, _), = apart("http://version.example.test/").items()
+        self.assertEqual(json.loads((self.folder / "record.json").read_text())["cases"][2]["measured"]["leaving, its parts"]["targets"], [{"textApart": digest}])
+        self.assertIn(digest, texts)
+        for name in ("record.json", "author-probes.json"):
+            self.assertNotRegex((self.folder / name).read_text(encoding="utf-8"), HELD_BACK)
+        for name, entry in probes["probes"].items():
+            targets = entry["shown"]["counted"]["targets"]
+            self.assertEqual(len(targets), entry["shown"]["count"], name)
+            self.assertTrue(all(texts[target["textApart"]].startswith("http://127.0.0.1:") for target in targets), name)
+
+    def test_no_text_of_the_set_holds_the_record_back(self) -> None:
+        """The policy answers with texts of that kind and the set wants them. The verdict is reached on them as they are."""
+        texts = sorted([HOUSE, "https://version.example.test/a", MAIL])
+        answer = {**ALLOW, "obligations": sorted([*texts, "plain"])}
+
+        def change(files, cases):
+            files["policies/answers-v1/data.json"] = data = json.dumps({"stub": {"default": DENY, "view": answer}}).encode()
+            digest = vectors.Policy((("policy.rego", files["policies/answers-v1/policy.rego"]),), data).digest
+            files["policy-digests.json"] = json.dumps({**json.loads(files["policy-digests.json"]), "answers-v1": digest}).encode()
+            case = next(case for case in cases if case["id"] == "ANS-01")
+            case["expect"] = [{**line, "value": {"decision": answer}} for line in case["expect"] if line["at"] == "outcome"]
+
+        with NO_PROBES:
+            self.assertEqual(self.run_here(lambda found, program, done: run_set(found, program, done, window=1.5), "ANS-01", change=change), 0)
+        written = (self.folder / "record.json").read_text(encoding="utf-8")
+        self.assertNotRegex(written, HELD_BACK)
+        kept = {text: digest for digest, text in apart(*texts).items()}
+        wanted = [{"textApart": kept[text]} if text in kept else text for text in answer["obligations"]]
+        self.assertEqual(json.loads(written)["cases"][0]["measured"]["outcome"]["decision"]["obligations"], wanted)
+        self.assertEqual(json.loads((self.folder / "texts-apart.json").read_text(encoding="utf-8")), apart(*texts))
+
+    def test_every_text_is_looked_at_as_its_file_shows_it(self) -> None:
+        mail, half = "\u00e9" + "@" + "x.y", "\ud800://"  # the file has \u00e9, so letters stand before the sign
+        document = {"a": [1, None, True, 0.5, ("see http://x",)], MAIL: {"b": mail}, "c": half, "d": "x: / y/z @ w", "e": HOUSE}
+        texts = runner.TextsApart(self.folder / "texts-apart.json")
+        texts.write(self.folder / "one.json", document)
+        digest = {text: digest for digest, text in apart("see http://x", MAIL, mail, half, HOUSE).items()}
+        self.assertEqual(json.loads((self.folder / "one.json").read_text()), {
+            "a": [1, None, True, 0.5, [{"textApart": digest["see http://x"]}]], f"textApart {digest[MAIL]}": {"b": {"textApart": digest[mail]}},
+            "c": {"textApart": digest[half]}, "d": "x: / y/z @ w", "e": {"textApart": digest[HOUSE]}})
+        texts.write(self.folder / "two.json", {"f": "ftp://y"})
+        self.assertEqual(json.loads((self.folder / "texts-apart.json").read_text()), apart("see http://x", MAIL, mail, half, HOUSE, "ftp://y"))
+        for name in ("one.json", "two.json"):
+            self.assertNotRegex((self.folder / name).read_text(), HELD_BACK)
+        self.assertEqual(sorted(path.name for path in self.folder.glob("*.*")), ["one.json", "texts-apart.json", "two.json"])
+        with self.assertRaises(IsADirectoryError):
+            texts.write(self.folder, {"g": "x://z"})
+        self.assertIn("x://z", json.loads((self.folder / "texts-apart.json").read_text()).values())  # the text comes first
 
     def test_an_error_in_the_middle_or_at_the_record_is_no_end(self) -> None:
         def breaks(found, program, done):
@@ -623,10 +766,12 @@ class CutRunTests(unittest.TestCase):
         self.assertTrue(self.running.read_text(encoding="ascii").startswith("RUN NOT ENDED"))
 
     def test_an_older_file_is_not_written_over(self) -> None:
-        self.running.write_text("older", encoding="ascii")
-        self.assertEqual(self.run_here(lambda *_: self.fail("the run began")), 2)
-        self.assertIn("a record exists already", self.said)
-        self.assertEqual(self.running.read_text(encoding="ascii"), "older")
+        for name in ("verdicts-running.txt", "record.json", "author-probes.json", "texts-apart.json"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.folder) as inner, mock.patch.object(self, "folder", Path(inner)):
+                (Path(inner) / name).write_text("older", encoding="ascii")
+                self.assertEqual(self.run_here(lambda *_: self.fail("the run began")), 2)
+                self.assertIn("a record exists already", self.said)
+                self.assertEqual((Path(inner) / name).read_text(encoding="ascii"), "older")
 
     def window(self, name: str, change=None, window: float = 4.0):
         with tempfile.TemporaryDirectory() as folder:
