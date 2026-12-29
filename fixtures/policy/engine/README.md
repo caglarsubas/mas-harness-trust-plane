@@ -31,8 +31,20 @@ python3.12 -m pip install --no-deps --target /path/to/the/libraries cryptography
 ```
 
 The second line builds the wheel; `uv.lock` has the sha256 that it should have, `9b85d01b...`. The third line puts all
-four into one folder. We tried that line with the four wheels at hand, not the download and not the build of the SDK.
-Below, the folder is called `SITE`.
+four into one folder. Below, the folder is called `SITE`.
+
+We tried these lines once from the network, on 29 December 2026, on a Mac with an Apple chip. The wheel had that
+sha256. PyPI's files for the other three had these:
+
+| Library | sha256 of PyPI's file for that Mac |
+|---|---|
+| cryptography 49.0.0 | `966fe0e9c67490071f14c0d2b1cb2dfb3023c5ce39457343931415f08382f2db` |
+| cffi 2.1.0 | `78474632761faa0fb96f30b1c928c84ebcf68713cbb80d15bab09dfe61640fde` |
+| pycparser 3.0 | `b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992` |
+
+`uv.lock` has other sha256 values for these three: it names copies that were packed again, with the same files inside.
+PyPI's cffi has three empty folder entries more. On another kind of machine pip takes other files for cryptography and
+cffi.
 
 ## Check it
 
