@@ -7,7 +7,7 @@ from pathlib import Path
 from planeon_trust.common.cache import DecisionCache
 from planeon_trust.common.decision import DecisionService
 from planeon_trust.common.identity import IdentityVerifier, load_registry
-from planeon_trust.common.opa import OpaClient
+from planeon_trust.common.opa import READINESS_ACTION, OpaClient
 from planeon_trust.common.policy import PolicyManager
 from planeon_trust.common.storage import AtomicMemoryStore
 
@@ -30,7 +30,12 @@ def tokens():
     return document(FIXTURES / "tokens.json")
 
 
+V1_DIGEST = document(FIXTURES / "v1" / "policy-artifact.json")["payload"]["policyDigest"]
+
+
 class FakeOpa:
+    """An engine that holds policy v1 and says so; a readiness probe gets the policy's default deny."""
+
     def __init__(self, body: dict | bytes | None = None, status: int = 200, failure: Exception | None = None):
         self.body = body if body is not None else document(FIXTURES / "opa-results.json")["allow"]
         self.status = status
@@ -43,20 +48,24 @@ class FakeOpa:
         self.inputs.append(body)
         if self.failure:
             raise self.failure
-        encoded = self.body if isinstance(self.body, bytes) else json.dumps(self.body, sort_keys=True, separators=(",", ":")).encode()
-        return self.status, encoded
+        if isinstance(self.body, bytes):
+            return self.status, self.body
+        probe = json.loads(body)["input"]["action"] == READINESS_ACTION
+        answer = document(FIXTURES / "opa-results.json")["deny"] if probe else self.body
+        named = {**answer, "provenance": {"version": "1.23.3", "bundles": {"bundle.tar.gz": {"revision": V1_DIGEST}}}}
+        return self.status, json.dumps(named, sort_keys=True, separators=(",", ":")).encode()
 
 
 def service(fake: FakeOpa | None = None, *, ready: bool = True):
     cache = DecisionCache()
     policies = PolicyManager(cache.clear)
     policies.activate(FIXTURES / "v1" / "policy-artifact.json", FIXTURES / "policy-keyset.json", now=NOW)
-    transport = fake or FakeOpa()
+    transport = fake or FakeOpa(failure=None if ready else ConnectionRefusedError())
     store = AtomicMemoryStore()
     result = DecisionService(
         identity=IdentityVerifier(registry()),
         policies=policies,
-        opa=OpaClient(transport=transport, readiness_probe=lambda _: ready),
+        opa=OpaClient(transport=transport),
         cache=cache,
         store=store,
     )

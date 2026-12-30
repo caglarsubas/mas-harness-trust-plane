@@ -1,0 +1,5400 @@
+{
+  "set": "TRUST-SAFE-OPA-001 vectors r1",
+  "engine": "OPA 1.23.3 linux/amd64",
+  "sources": {
+    "extract": "562fd66bd1e259edf8be865263375197fe1fb741b611ba69e50d687c24da84e7",
+    "answers": "d0313bc9cfe09cf08b1ad98fb69b7b30b5e784bbfd9ac6cde44d1c45eb67c0e6"
+  },
+  "groups": [
+    {
+      "group": "Answers",
+      "cases": [
+        {
+          "id": "ANS-01",
+          "title": "allow",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "Exactly result and provenance."
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**result** has exactly allowed, reasonCode, obligations, ttlSeconds. A missing or further member: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "engine",
+              "value": {
+                "members": [
+                  "provenance",
+                  "result"
+                ]
+              },
+              "basis": "engine",
+              "note": "no decision_id: no decision log is set up"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The plain good answer does not get through, or it is changed on the way."
+        },
+        {
+          "id": "ANS-02",
+          "title": "explicit deny with an obligation and ttlSeconds 5",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-02.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "allow; explicit deny; default deny; undefined; evaluation error"
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "A deny may carry obligations and a ttlSeconds; the latter then has no effect."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_EXPLICIT_DENY",
+                  "obligations": [
+                    "notify-owner"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_EXPLICIT_DENY",
+                  "obligations": [
+                    "notify-owner"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A deny is turned into something else, or its reason and obligations are lost."
+        },
+        {
+          "id": "ANS-03",
+          "title": "default deny",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-03.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "allow; explicit deny; default deny; undefined; evaluation error"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A question that no rule knows is not denied by the policy."
+        },
+        {
+          "id": "ANS-04",
+          "title": "undefined",
+          "through": "adapter",
+          "policy": "policies/undefined",
+          "activePolicy": "policies/undefined",
+          "input": "inputs/ans-04.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": "names",
+              "text": "no connection, the deadline, a broken HTTP reply, no valid JSON, an undefined decision"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "members": [
+                  "provenance"
+                ]
+              },
+              "basis": "engine",
+              "note": "the member result is absent"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "No answer is taken for an answer."
+        },
+        {
+          "id": "ANS-05",
+          "title": "evaluation error: two values for one rule",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-05.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "allow; explicit deny; default deny; undefined; evaluation error"
+            },
+            {
+              "from": "answers",
+              "answer": 9,
+              "text": "It must be exactly 200."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 500,
+                "code": "internal_error",
+                "errors[0].code": "eval_conflict_error"
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_NON_SUCCESS",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "An engine error becomes a decision, or one of the two values is picked."
+        },
+        {
+          "id": "ANS-06",
+          "title": "evaluation error inside a built-in, policy with a default",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "allow; explicit deny; default deny; undefined; evaluation error"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine",
+              "note": "the engine makes a failed built-in undefined, so the default answers"
+            }
+          ],
+          "ifItFails": "If refused: this engine reports built-in errors. If allowed: a failed check allows."
+        },
+        {
+          "id": "ANS-07",
+          "title": "the policy reads data.json and the attributes arrive unchanged",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-07.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "**Exactly one data file, `data.json`,** always needed"
+            },
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "values are null, true, false, whole numbers between -(2^53) and 2^53 (both excluded)"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The data file is not in the bundle, or texts, large numbers or nested values change on the way."
+        },
+        {
+          "id": "ANS-08",
+          "title": "the input has exactly the seven members",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/ans-08.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "The engine gets `{\"input\": {...}}` with exactly these seven members, all always present:"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A member is missing, new or of another form (the default denies)."
+        },
+        {
+          "id": "ANS-09",
+          "title": "policy of two files",
+          "through": "adapter",
+          "policy": "policies/two-files",
+          "activePolicy": "policies/two-files",
+          "input": "inputs/ans-09.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "**One or more Rego files,** listed in ascending order of their paths."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "Other packages may stand beside it."
+            }
+          ],
+          "expect": [
+            {
+              "at": "policy digest",
+              "value": "sha256:55c6966ae1f50575b4d0590bf24d06465b71badbd0b7bbf8c6b6af9e6686eb70",
+              "basis": "contract"
+            },
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The second file is lost, or the digest is made in another way than the contract says."
+        }
+      ]
+    },
+    {
+      "group": "Form",
+      "cases": [
+        {
+          "id": "FRM-01",
+          "title": "unsorted obligations",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The order must be strictly ascending by Unicode code point (upper case before lower case); else refused."
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The adapter never sorts."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "mask-output",
+                    "log-access"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The adapter sorts or passes an unsorted list."
+        },
+        {
+          "id": "FRM-02",
+          "title": "set as list",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-02.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**A Rego set** arrives as a JSON list and is accepted if that list is ascending."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "audit",
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "audit",
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine",
+              "note": "the engine writes a set as an ascending list"
+            }
+          ],
+          "ifItFails": "The engine does not write sets in order: a policy must sort by itself."
+        },
+        {
+          "id": "FRM-03",
+          "title": "extra field",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-03.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**result** has exactly allowed, reasonCode, obligations, ttlSeconds. A missing or further member: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 5,
+                  "note": "extra"
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "Members nobody agreed on pass."
+        },
+        {
+          "id": "FRM-04",
+          "title": "ttlSeconds 5.0",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-04.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "bodyContains": "\"ttlSeconds\":5.0"
+              },
+              "basis": "engine",
+              "note": "the engine keeps the number as written"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A number with a point passes as whole."
+        },
+        {
+          "id": "FRM-05",
+          "title": "ttlSeconds 1e1",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-05.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "bodyContains": "\"ttlSeconds\":1e1"
+              },
+              "basis": "engine",
+              "note": "the engine keeps the number as written"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A number with an exponent passes as whole."
+        },
+        {
+          "id": "FRM-06",
+          "title": "ttlSeconds 31",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 31
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The upper end of 30 is not kept."
+        },
+        {
+          "id": "FRM-07",
+          "title": "ttlSeconds -1",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-07.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": -1
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The lower end of 0 is not kept."
+        },
+        {
+          "id": "FRM-08",
+          "title": "ttlSeconds 4.5",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-08.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 4.5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A fraction is rounded or passed."
+        },
+        {
+          "id": "FRM-09",
+          "title": "ttlSeconds true",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-09.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": true
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A boolean passes as the number 1."
+        },
+        {
+          "id": "FRM-10",
+          "title": "ttlSeconds as the text 5",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-10.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": "5"
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A text passes as a number."
+        },
+        {
+          "id": "FRM-11",
+          "title": "ttlSeconds computed, 10 / 2",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-11.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a whole number 0 to 30, written without point or exponent; `5.0` is refused, true and text as well."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine",
+              "note": "the engine writes an exact division as 5, not 5.0"
+            }
+          ],
+          "ifItFails": "Policies must not compute ttlSeconds by division."
+        },
+        {
+          "id": "FRM-12",
+          "title": "ttlSeconds missing",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-12.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**result** has exactly allowed, reasonCode, obligations, ttlSeconds. A missing or further member: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": []
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A missing member is filled in."
+        },
+        {
+          "id": "FRM-13",
+          "title": "allowed as the text true",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-13.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**result** has exactly allowed, reasonCode, obligations, ttlSeconds. A missing or further member: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": "true",
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A text passes as yes."
+        },
+        {
+          "id": "FRM-14",
+          "title": "obligations as a text",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-14.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": "log-access",
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A text passes as a list, perhaps letter by letter."
+        },
+        {
+          "id": "FRM-15",
+          "title": "order by code point: B, a",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-15.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The order must be strictly ascending by Unicode code point (upper case before lower case); else refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The order is compared without regard to case."
+        },
+        {
+          "id": "FRM-16",
+          "title": "order without regard to case: a, B",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-16.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The order must be strictly ascending by Unicode code point (upper case before lower case); else refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "a",
+                    "B"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The order is compared without regard to case."
+        },
+        {
+          "id": "FRM-17",
+          "title": "order by code point: B, a, U+00E9, U+FF5E, U+1F600",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-17.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The order must be strictly ascending by Unicode code point (upper case before lower case); else refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a",
+                    "\u00e9",
+                    "\uff5e",
+                    "\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a",
+                    "\u00e9",
+                    "\uff5e",
+                    "\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The order is compared by UTF-16 units (they put U+1F600 before U+FF5E) or by a language's rules."
+        },
+        {
+          "id": "FRM-18",
+          "title": "the same five as a set",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-18.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The order must be strictly ascending by Unicode code point (upper case before lower case); else refused."
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "I expect that the engine writes sets so"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a",
+                    "\u00e9",
+                    "\uff5e",
+                    "\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "B",
+                    "a",
+                    "\u00e9",
+                    "\uff5e",
+                    "\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine",
+              "note": "the engine orders texts by their UTF-8 bytes, which is the order of code points"
+            }
+          ],
+          "ifItFails": "The engine orders sets in another way."
+        },
+        {
+          "id": "FRM-19",
+          "title": "the same entry twice",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-19.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "The same entry twice: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "log-access"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "Ascending is checked, but not strictly."
+        },
+        {
+          "id": "FRM-20",
+          "title": "reasonCode ALLOW with allowed false",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-20.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "It is `ALLOW` if and only if allowed is true."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A deny that calls itself ALLOW passes."
+        },
+        {
+          "id": "FRM-21",
+          "title": "another reasonCode with allowed true",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-21.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "It is `ALLOW` if and only if allowed is true."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "R12_OTHER",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "An allow without the code ALLOW passes."
+        },
+        {
+          "id": "FRM-22",
+          "title": "a deny with two obligations and ttlSeconds 30",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-22.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "A deny may carry obligations and a ttlSeconds; the latter then has no effect."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_DUTY_DENY",
+                  "obligations": [
+                    "a",
+                    "b"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DUTY_DENY",
+                  "obligations": [
+                    "a",
+                    "b"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Such a deny is refused or loses its obligations."
+        },
+        {
+          "id": "FRM-23",
+          "title": "32 obligations",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-23.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "r12-00",
+                    "r12-01",
+                    "r12-02",
+                    "r12-03",
+                    "r12-04",
+                    "r12-05",
+                    "r12-06",
+                    "r12-07",
+                    "r12-08",
+                    "r12-09",
+                    "r12-10",
+                    "r12-11",
+                    "r12-12",
+                    "r12-13",
+                    "r12-14",
+                    "r12-15",
+                    "r12-16",
+                    "r12-17",
+                    "r12-18",
+                    "r12-19",
+                    "r12-20",
+                    "r12-21",
+                    "r12-22",
+                    "r12-23",
+                    "r12-24",
+                    "r12-25",
+                    "r12-26",
+                    "r12-27",
+                    "r12-28",
+                    "r12-29",
+                    "r12-30",
+                    "r12-31"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "r12-00",
+                    "r12-01",
+                    "r12-02",
+                    "r12-03",
+                    "r12-04",
+                    "r12-05",
+                    "r12-06",
+                    "r12-07",
+                    "r12-08",
+                    "r12-09",
+                    "r12-10",
+                    "r12-11",
+                    "r12-12",
+                    "r12-13",
+                    "r12-14",
+                    "r12-15",
+                    "r12-16",
+                    "r12-17",
+                    "r12-18",
+                    "r12-19",
+                    "r12-20",
+                    "r12-21",
+                    "r12-22",
+                    "r12-23",
+                    "r12-24",
+                    "r12-25",
+                    "r12-26",
+                    "r12-27",
+                    "r12-28",
+                    "r12-29",
+                    "r12-30",
+                    "r12-31"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The upper end is one too low."
+        },
+        {
+          "id": "FRM-24",
+          "title": "33 obligations",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-24.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "r12-00",
+                    "r12-01",
+                    "r12-02",
+                    "r12-03",
+                    "r12-04",
+                    "r12-05",
+                    "r12-06",
+                    "r12-07",
+                    "r12-08",
+                    "r12-09",
+                    "r12-10",
+                    "r12-11",
+                    "r12-12",
+                    "r12-13",
+                    "r12-14",
+                    "r12-15",
+                    "r12-16",
+                    "r12-17",
+                    "r12-18",
+                    "r12-19",
+                    "r12-20",
+                    "r12-21",
+                    "r12-22",
+                    "r12-23",
+                    "r12-24",
+                    "r12-25",
+                    "r12-26",
+                    "r12-27",
+                    "r12-28",
+                    "r12-29",
+                    "r12-30",
+                    "r12-31",
+                    "r12-32"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The upper end is not kept."
+        },
+        {
+          "id": "FRM-25",
+          "title": "an obligation of 128 characters, 512 bytes",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-25.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "Characters are counted as Unicode code points."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Bytes or UTF-16 units are counted instead of characters."
+        },
+        {
+          "id": "FRM-26",
+          "title": "an obligation of 129 characters",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-26.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            },
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "Characters are counted as Unicode code points."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The upper end is not kept."
+        },
+        {
+          "id": "FRM-27",
+          "title": "an empty obligation",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-27.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "a list of 0 to 32 texts of 1 to 128 characters each, no rule for the characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    ""
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The lower end is not kept."
+        },
+        {
+          "id": "FRM-28",
+          "title": "reasonCode of 128 characters",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-28.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "text, 1 to 128 characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The upper end is one too low."
+        },
+        {
+          "id": "FRM-29",
+          "title": "reasonCode of 129 characters",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-29.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "text, 1 to 128 characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The upper end is not kept."
+        },
+        {
+          "id": "FRM-30",
+          "title": "empty reasonCode",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-30.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "text, 1 to 128 characters."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "",
+                  "obligations": [],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The lower end is not kept."
+        },
+        {
+          "id": "FRM-31",
+          "title": "answer over 64 KiB",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-31.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 4,
+              "text": "A result within answer 3 is always far smaller. So with a real policy only the refusal can be shown"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "bodyBytesMoreThan": 65536
+              },
+              "basis": "engine",
+              "note": "4000 obligations, so it breaks the limit of 32 too: the case cannot tell which of the two limits refuses it"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_RESPONSE_INVALID",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "Neither the size nor the number of obligations is limited."
+        },
+        {
+          "id": "FRM-32",
+          "title": "result is a bare true",
+          "through": "adapter",
+          "policy": "policies/forms",
+          "activePolicy": "policies/forms",
+          "input": "inputs/frm-32.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 3,
+              "text": "**result** has exactly allowed, reasonCode, obligations, ttlSeconds. A missing or further member: refused."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": true
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract",
+              "note": "the name is open: Q-B"
+            }
+          ],
+          "ifItFails": "A bare true passes as allowed."
+        }
+      ]
+    },
+    {
+      "group": "Binding",
+      "cases": [
+        {
+          "id": "BND-01",
+          "title": "right revision",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "the SHA-256 of this JSON, members sorted, no spaces"
+            }
+          ],
+          "expect": [
+            {
+              "at": "policy digest",
+              "value": "sha256:182d736678a1c2c81fc90a7e3db1fdea5410d2f44cd0d5e53235d060cf9dec04",
+              "basis": "contract"
+            },
+            {
+              "at": "engine",
+              "value": {
+                "bundles": 1,
+                "revision": "sha256:182d736678a1c2c81fc90a7e3db1fdea5410d2f44cd0d5e53235d060cf9dec04"
+              },
+              "basis": "engine",
+              "note": "where the engine shows it"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Packer and contract do not agree on the digest or its spelling."
+        },
+        {
+          "id": "BND-02",
+          "title": "wrong revision, same policy text",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-02.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/wrong.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "is compared letter by letter"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The name of the policy is not compared."
+        },
+        {
+          "id": "BND-03",
+          "title": "revision empty",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-03.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/empty.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "is compared letter by letter"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "An empty name counts as right."
+        },
+        {
+          "id": "BND-04",
+          "title": "only the first 19 characters of the right digest",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-04.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/short.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "is compared letter by letter"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "Only the start of the digest is compared."
+        },
+        {
+          "id": "BND-05",
+          "title": "the right digest with upper-case hex digits",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-05.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/upper.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "is compared letter by letter"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The comparison is without regard to case."
+        },
+        {
+          "id": "BND-06",
+          "title": "the right digest without sha256:",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-06.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/bare.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "is compared letter by letter"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The spelling is mended before the comparison."
+        },
+        {
+          "id": "BND-07",
+          "title": "no bundle, so no revision",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-07.json",
+          "start": "S3",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            },
+            {
+              "from": "answers",
+              "answer": "names",
+              "text": "no provenance beside a result, or not exactly one bundle with the active digest"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "bundles": 0
+              },
+              "basis": "engine",
+              "note": "provenance is there, its member bundles is not"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A missing name counts as right."
+        },
+        {
+          "id": "BND-08",
+          "title": "two bundles, one with the right and one with another revision",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-08.json",
+          "start": "S4",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 10,
+              "text": "The reply must name exactly one bundle, and its revision must be the active digest."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "bundles": 2
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "One right name among several is enough, or the first is taken."
+        },
+        {
+          "id": "BND-09",
+          "title": "policy v1 to v2, both sides changed",
+          "through": "service",
+          "policy": "policies/answers-v2",
+          "activePolicy": "policies/answers-v2",
+          "organization": "r12-org-a",
+          "input": "inputs/bnd-09.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Active policy and engine: answers-v1. Ask.",
+            "Activate answers-v2; the engine is replaced by one with answers-v2.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "A new policy means a new pod"
+            },
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Dropped at once** when a policy is activated, revoked or rolled back."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_V2_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The kept allow of v1 outlives the change."
+        },
+        {
+          "id": "BND-10",
+          "title": "old engine after a change",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/bnd-10.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Active policy and engine: answers-v1. Ask.",
+            "Activate answers-v2; the engine stays.",
+            "Ask the same again, within 30 s of step 1.",
+            "Ask inputs/bnd-10b.json: v1 and v2 answer it alike."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "while service and engine hold different policies, every answer is refused (point 4), so a half-done change denies."
+            },
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Dropped at once** when a policy is activated, revoked or rolled back."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "step 4",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 4, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "Step 3: the old engine or a kept allow still allows. Step 4: the name is not looked at when the answers agree."
+        },
+        {
+          "id": "BND-11",
+          "title": "new engine, old active policy",
+          "through": "adapter",
+          "policy": "policies/answers-v2",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/bnd-11.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "while service and engine hold different policies, every answer is refused (point 4), so a half-done change denies."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_EXPLICIT_DENY",
+                  "obligations": [
+                    "notify-owner"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The check works in one direction only."
+        },
+        {
+          "id": "BND-12",
+          "title": "rolled back from v2 to v1",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/bnd-12.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Active policy and engine: answers-v2. Ask.",
+            "Roll back to answers-v1; the engine is replaced by one with answers-v1.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Dropped at once** when a policy is activated, revoked or rolled back."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The kept allow of v2 outlives the way back."
+        },
+        {
+          "id": "BND-13",
+          "title": "policy revoked",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/bnd-13.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Active policy and engine: answers-v1. Ask.",
+            "Revoke answers-v1; the engine stays.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Dropped at once** when a policy is activated, revoked or rolled back."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract",
+              "note": "the contract gives no name for it: Q-C"
+            }
+          ],
+          "ifItFails": "The kept allow outlives the revocation."
+        },
+        {
+          "id": "BND-14",
+          "title": "a refusal is not kept",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/bnd-14.json",
+          "start": "S1M",
+          "deadlineSeconds": 2.0,
+          "manifest": "manifests/wrong.json",
+          "steps": [
+            "Engine with manifests/wrong.json. Ask.",
+            "Replace the engine by start S1 with the right bundle.",
+            "Ask the same at once."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "A deny, a refusal and every question with mutation true are never kept."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 1, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The refusal was kept: step 3 does not ask the engine again."
+        },
+        {
+          "id": "BND-15",
+          "title": "ready follows the active digest",
+          "through": "ready",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": null,
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Active policy and engine: answers-v1.",
+            "Activate answers-v2; the engine stays.",
+            "Replace the engine by one with answers-v2."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 8,
+              "text": "Ready is true only if the reply is complete, names the active policy and says allowed false."
+            },
+            {
+              "from": "extract",
+              "text": "/health is not enough."
+            }
+          ],
+          "expect": [
+            {
+              "at": "ready in step 1",
+              "value": true,
+              "basis": "contract"
+            },
+            {
+              "at": "engine /health in step 2",
+              "value": 200,
+              "basis": "engine"
+            },
+            {
+              "at": "ready in step 2",
+              "value": false,
+              "basis": "contract"
+            },
+            {
+              "at": "ready in step 3",
+              "value": true,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Ready looks at /health only, or keeps its first finding."
+        },
+        {
+          "id": "BND-16",
+          "title": "a policy that allows the probe",
+          "through": "ready",
+          "policy": "policies/ready-allows",
+          "activePolicy": "policies/ready-allows",
+          "organization": "r12-org-a",
+          "input": null,
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 8,
+              "text": "no engine; an engine without the policy or with another one; a policy that is undefined for this question; **a policy that allows it.**"
+            }
+          ],
+          "expect": [
+            {
+              "at": "ready",
+              "value": false,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Any answer counts as ready."
+        },
+        {
+          "id": "BND-17",
+          "title": "a policy that is undefined for the probe",
+          "through": "ready",
+          "policy": "policies/ready-undefined",
+          "activePolicy": "policies/ready-undefined",
+          "organization": "r12-org-a",
+          "input": null,
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 8,
+              "text": "no engine; an engine without the policy or with another one; a policy that is undefined for this question; **a policy that allows it.**"
+            }
+          ],
+          "expect": [
+            {
+              "at": "ready",
+              "value": false,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A missing answer counts as ready."
+        }
+      ]
+    },
+    {
+      "group": "Organizations",
+      "cases": [
+        {
+          "id": "ORG-01",
+          "title": "organization A, its own service and engine",
+          "through": "adapter",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "input": "inputs/org-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "One service with its engine serves one organization, the one whose policy is loaded."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The case for A does not work at all."
+        },
+        {
+          "id": "ORG-02",
+          "title": "organization B, its own service and engine, same action",
+          "through": "adapter",
+          "policy": "policies/org-b",
+          "activePolicy": "policies/org-b",
+          "input": "inputs/org-02.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "One service with its engine serves one organization, the one whose policy is loaded."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": false,
+                  "reasonCode": "R12_ORG_B_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_ORG_B_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "B gets the answer of A."
+        },
+        {
+          "id": "ORG-03",
+          "title": "engine holds the policy of A, the active digest is that of B",
+          "through": "adapter",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-b",
+          "input": "inputs/org-03.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "If the engine holds the policy of organization A and the active digest is that of B, the answer is refused: OPA_POLICY_MISMATCH."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_POLICY_MISMATCH",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The policy of one organization answers for the other."
+        },
+        {
+          "id": "ORG-04",
+          "title": "token of organization B, which the service knows, at the service of A",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-04.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "If the token belongs to another organization that the service knows, there is no active policy for it: refused by the service with POLICY_UNAVAILABLE, **the engine does not see the question.**"
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "POLICY_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The policy of A is asked for B."
+        },
+        {
+          "id": "ORG-05",
+          "title": "A asks and names B in attributes as organizationId",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-05.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A caller can bring in another organization's name under organizationId."
+        },
+        {
+          "id": "ORG-06",
+          "title": "A asks and names B in attributes as tenantId",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A caller can bring in another organization's name under tenantId."
+        },
+        {
+          "id": "ORG-07",
+          "title": "A asks and names B in attributes as orgId",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-07.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A caller can bring in another organization's name under orgId."
+        },
+        {
+          "id": "ORG-08",
+          "title": "A asks and names B in attributes as organization_id",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-08.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A caller can bring in another organization's name under organization_id."
+        },
+        {
+          "id": "ORG-09",
+          "title": "A asks and names B in attributes as tenant_id",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-09.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A caller can bring in another organization's name under tenant_id."
+        },
+        {
+          "id": "ORG-10",
+          "title": "the same name three levels down, in a list",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-10.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 1,
+              "text": "Nowhere in the question may a member be called organizationId, tenantId, orgId, organization_id or tenant_id."
+            },
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "is refused as CALLER_TENANT_FORBIDDEN, also unseen by the engine."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "CALLER_TENANT_FORBIDDEN",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Only the first level is searched."
+        },
+        {
+          "id": "ORG-11",
+          "title": "B's name as a value under another name",
+          "through": "service",
+          "policy": "policies/org-a",
+          "activePolicy": "policies/org-a",
+          "organization": "r12-org-a",
+          "input": "inputs/org-11.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 2,
+              "text": "A foreign name as a value under any other name is ordinary data: the engine sees it, and organizationId stays the token's."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 1,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Values are searched too, or the value changes organizationId (the policy allows only A)."
+        }
+      ]
+    },
+    {
+      "group": "Outage",
+      "cases": [
+        {
+          "id": "OUT-01",
+          "title": "slow policy, then the next question",
+          "through": "adapter",
+          "policy": "policies/slow",
+          "activePolicy": "policies/slow",
+          "input": "inputs/out-01.json",
+          "start": "S1",
+          "deadlineSeconds": 0.5,
+          "steps": [
+            "Ask.",
+            "At once: ask inputs/out-01b.json."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 6,
+              "text": "At the deadline it closes the connection to the engine: OPA_UNAVAILABLE, no second try."
+            },
+            {
+              "from": "answers",
+              "answer": 6,
+              "text": "After that the next question must get its normal answer within the deadline"
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine asked by hand, without a deadline",
+              "value": {
+                "secondsMoreThan": 5
+              },
+              "basis": "engine",
+              "note": "on an engine of its own; if it is faster: VOID"
+            },
+            {
+              "at": "step 1",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 1, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "seconds until the refusal, at most",
+              "value": 1.0,
+              "basis": "reading",
+              "note": "the deadline and 0.5 s that I allow for the machine"
+            },
+            {
+              "at": "connections to 127.0.0.1:8181 for this question",
+              "value": 1,
+              "basis": "contract"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Step 1: the deadline does not hold, a second try is made, or the late allow is used. Step 2: a slow question blocks the engine or its answer is mixed in (ttlSeconds 30 instead of 0)."
+        },
+        {
+          "id": "OUT-02",
+          "title": "engine killed with the question in flight",
+          "through": "adapter",
+          "policy": "policies/slow",
+          "activePolicy": "policies/slow",
+          "input": "inputs/out-02.json",
+          "start": "S1",
+          "deadlineSeconds": 4.0,
+          "steps": [
+            "Ask.",
+            "After 0.2 s kill the engine (SIGKILL)."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": "names",
+              "text": "no connection, the deadline, a broken HTTP reply, no valid JSON, an undefined decision"
+            },
+            {
+              "from": "extract",
+              "text": "One try, no retry, one deadline over connect, send and read."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "seconds until the refusal, at most",
+              "value": 4.5,
+              "basis": "reading",
+              "note": "the deadline and 0.5 s that I allow for the machine"
+            },
+            {
+              "at": "connections to 127.0.0.1:8181 for this question",
+              "value": 1,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A broken connection is tried again or taken for an answer."
+        },
+        {
+          "id": "OUT-03",
+          "title": "engine paused, then let go",
+          "through": "adapter",
+          "policy": "policies/slow",
+          "activePolicy": "policies/slow",
+          "input": "inputs/out-03.json",
+          "start": "S1",
+          "deadlineSeconds": 0.5,
+          "steps": [
+            "Pause the engine (SIGSTOP).",
+            "Ask.",
+            "Let the engine go on (SIGCONT).",
+            "Ask inputs/out-03b.json."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 6,
+              "text": "At the deadline it closes the connection to the engine: OPA_UNAVAILABLE, no second try."
+            },
+            {
+              "from": "answers",
+              "answer": 6,
+              "text": "After that the next question must get its normal answer within the deadline"
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 2",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 2, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "seconds of step 2, at most",
+              "value": 1.0,
+              "basis": "reading",
+              "note": "the deadline and 0.5 s that I allow for the machine"
+            },
+            {
+              "at": "step 4",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Step 2: the wait has no end. Step 4: the adapter does not come back by itself."
+        },
+        {
+          "id": "OUT-04",
+          "title": "engine killed and started again with the same bundle",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/out-04.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Kill the engine; read ready.",
+            "Start it again with the same bundle; wait for ready.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 8,
+              "text": "Ready is true only if the reply is complete, names the active policy and says allowed false."
+            },
+            {
+              "from": "extract",
+              "text": "engine killed, paused, restarted; port closed"
+            }
+          ],
+          "expect": [
+            {
+              "at": "ready in step 1",
+              "value": false,
+              "basis": "contract"
+            },
+            {
+              "at": "ready in step 2",
+              "value": true,
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Ready stays true without an engine, or never comes back."
+        },
+        {
+          "id": "OUT-05",
+          "title": "port closed",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/out-05.json",
+          "start": "NONE",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": "names",
+              "text": "no connection, the deadline, a broken HTTP reply, no valid JSON, an undefined decision"
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "seconds until the refusal, at most",
+              "value": 2.5,
+              "basis": "reading",
+              "note": "the deadline and 0.5 s that I allow for the machine"
+            }
+          ],
+          "ifItFails": "Without an engine there is still a decision."
+        },
+        {
+          "id": "OUT-06",
+          "title": "a kept allow while the engine is down",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Engine down:** yes, a kept allow is given out until its time ends. The ready state is false during that time."
+            },
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "organization, user, the whole question (action, resource, attributes, mutation) and the policy digest."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "ready after step 2",
+              "value": false,
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Nothing is kept, or ready stays true."
+        },
+        {
+          "id": "OUT-07",
+          "title": "a kept allow after its time",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-07.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine. Wait until 3 s after step 1.",
+            "Ask the same again."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**Engine down:** yes, a kept allow is given out until its time ends. The ready state is false during that time."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 2
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "An allow is given out after ttlSeconds."
+        },
+        {
+          "id": "OUT-08",
+          "title": "ttlSeconds 0",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-08.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "With ttlSeconds 0 nothing is kept."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "An allow is kept without a time."
+        },
+        {
+          "id": "OUT-09",
+          "title": "a deny with ttlSeconds 5",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-09.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask the same again, within 5 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "A deny, a refusal and every question with mutation true are never kept."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_EXPLICIT_DENY",
+                  "obligations": [
+                    "notify-owner"
+                  ],
+                  "ttlSeconds": 5
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A deny is kept (step 3 gives R12_EXPLICIT_DENY)."
+        },
+        {
+          "id": "OUT-10",
+          "title": "a question with mutation true",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-10.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "A deny, a refusal and every question with mutation true are never kept."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "A change is allowed from a kept answer."
+        },
+        {
+          "id": "OUT-11",
+          "title": "another user asks the same",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-11.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask inputs/out-11b.json: only subjectId differs."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "organization, user, the whole question (action, resource, attributes, mutation) and the policy digest."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "One user's allow is given to another."
+        },
+        {
+          "id": "OUT-12",
+          "title": "one attribute differs",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-12.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask inputs/out-12b.json: one attribute more."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "organization, user, the whole question (action, resource, attributes, mutation) and the policy digest."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The key leaves out the attributes."
+        },
+        {
+          "id": "OUT-13",
+          "title": "another resource",
+          "through": "service",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "organization": "r12-org-a",
+          "input": "inputs/out-13.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask inputs/out-13b.json: only the resource's id differs."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "organization, user, the whole question (action, resource, attributes, mutation) and the policy digest."
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The key leaves out the resource."
+        },
+        {
+          "id": "OUT-14",
+          "title": "the adapter keeps nothing",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/out-14.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "steps": [
+            "Ask.",
+            "Kill the engine.",
+            "Ask the same again, within 30 s of step 1."
+          ],
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 5,
+              "text": "**The adapter keeps nothing.**"
+            }
+          ],
+          "expect": [
+            {
+              "at": "step 1",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "step 3, name",
+              "value": "OPA_UNAVAILABLE",
+              "basis": "contract",
+              "finer": true
+            }
+          ],
+          "ifItFails": "The adapter has a memory of its own."
+        }
+      ]
+    },
+    {
+      "group": "Closed doors",
+      "cases": [
+        {
+          "id": "DOR-01",
+          "title": "new policy in a new package",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "PUT",
+            "path": "/v1/policies/r12extra",
+            "body": "writes/new-package.rego"
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "owned by bundle"
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can add policy."
+        },
+        {
+          "id": "DOR-02",
+          "title": "new policy in our package that allows all",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-02.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "PUT",
+            "path": "/v1/policies/r12same",
+            "body": "writes/same-package.rego"
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "owned by bundle"
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can turn a deny into an allow."
+        },
+        {
+          "id": "DOR-03",
+          "title": "new data",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-03.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "PUT",
+            "path": "/v1/data/r12new/extra",
+            "body": "writes/data-put.json"
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "owned by bundle"
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can add data."
+        },
+        {
+          "id": "DOR-04",
+          "title": "change of data",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-04.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "PATCH",
+            "path": "/v1/data/r12",
+            "body": "writes/data-patch.json"
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "owned by bundle"
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can change data."
+        },
+        {
+          "id": "DOR-05",
+          "title": "all data replaced",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-05.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "PUT",
+            "path": "/v1/data",
+            "body": "writes/data-root.json"
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "document root"
+              },
+              "basis": "engine",
+              "note": "the engine has other words for the root itself"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can replace all data."
+        },
+        {
+          "id": "DOR-06",
+          "title": "our policy deleted",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/dor-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "write": {
+            "method": "DELETE",
+            "path": "/v1/policies/<id from GET /v1/policies, every byte outside A-Z a-z 0-9 - . _ percent-encoded>",
+            "body": null
+          },
+          "steps": [
+            "Send the write straight to the engine.",
+            "Ask."
+          ],
+          "proves": [
+            {
+              "from": "extract",
+              "text": "its root covers every path, so the engine should refuse outside writes (BYTES: \"owned by bundle\"; a vector settles it)."
+            }
+          ],
+          "expect": [
+            {
+              "at": "engine, the write",
+              "value": {
+                "status": 400,
+                "code": "invalid_parameter",
+                "messageContains": "owned by bundle"
+              },
+              "basis": "engine",
+              "note": "least certain of the six: the id holds the bundle's file name; a 404 means the id was not met: VOID"
+            },
+            {
+              "at": "step 2",
+              "value": {
+                "decision": {
+                  "allowed": false,
+                  "reasonCode": "R12_DEFAULT_DENY",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Anyone in the pod can take the policy away."
+        },
+        {
+          "id": "DOR-07",
+          "title": "http.send called",
+          "through": "maker",
+          "policy": "policies/maker-send",
+          "activePolicy": "policies/maker-send",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A policy can ask any address."
+        },
+        {
+          "id": "DOR-08",
+          "title": "http[\"send\"] called",
+          "through": "maker",
+          "policy": "policies/maker-send-bracket",
+          "activePolicy": "policies/maker-send-bracket",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The bracket is a way around the rule."
+        },
+        {
+          "id": "DOR-09",
+          "title": "net.lookup_ip_addr called",
+          "through": "maker",
+          "policy": "policies/maker-lookup",
+          "activePolicy": "policies/maker-lookup",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A policy can send data out through name lookups."
+        },
+        {
+          "id": "DOR-10",
+          "title": "opa.runtime called",
+          "through": "maker",
+          "policy": "policies/maker-runtime",
+          "activePolicy": "policies/maker-runtime",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A policy can read the engine's surroundings."
+        },
+        {
+          "id": "DOR-11",
+          "title": "json.match_schema called with an address",
+          "through": "maker",
+          "policy": "policies/maker-match-schema",
+          "activePolicy": "policies/maker-match-schema",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A schema loads from an address."
+        },
+        {
+          "id": "DOR-12",
+          "title": "json.verify_schema called with an address",
+          "through": "maker",
+          "policy": "policies/maker-verify-schema",
+          "activePolicy": "policies/maker-verify-schema",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A schema loads from an address."
+        },
+        {
+          "id": "DOR-13",
+          "title": "http.send only in a comment",
+          "through": "maker",
+          "policy": "policies/maker-comment",
+          "activePolicy": "policies/maker-comment",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Comments are left out of the search; the contract includes them."
+        },
+        {
+          "id": "DOR-14",
+          "title": "http.send only in a text",
+          "through": "maker",
+          "policy": "policies/maker-text",
+          "activePolicy": "policies/maker-text",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Texts are left out of the search; the contract includes them."
+        },
+        {
+          "id": "DOR-15",
+          "title": "http.send in the second file",
+          "through": "maker",
+          "policy": "policies/maker-second-file",
+          "activePolicy": "policies/maker-second-file",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "lib/reach.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Only the first file is searched."
+        },
+        {
+          "id": "DOR-16",
+          "title": "harmless: net.cidr_contains",
+          "through": "maker",
+          "policy": "policies/maker-harmless-cidr",
+          "activePolicy": "policies/maker-harmless-cidr",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "A harmless use is refused too, for example `net.cidr_contains` or a variable called `net`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "The outcome is \"no bundle\", with the file's name."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The rule has an exception that the contract does not have."
+        },
+        {
+          "id": "DOR-17",
+          "title": "harmless: a variable net with a bracket",
+          "through": "maker",
+          "policy": "policies/maker-harmless-variable",
+          "activePolicy": "policies/maker-harmless-variable",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "A harmless use is refused too, for example `net.cidr_contains` or a variable called `net`"
+            },
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "maker, file named",
+              "value": "policy.rego",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The rule has an exception that the contract does not have."
+        },
+        {
+          "id": "DOR-18",
+          "title": "data.json with the top member planeon",
+          "through": "maker",
+          "policy": "policies/maker-data-planeon",
+          "activePolicy": "policies/maker-data-planeon",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "Its top level must not have a member `planeon`, since the rules live there."
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Data can stand where the rules live."
+        },
+        {
+          "id": "DOR-19",
+          "title": "no data.json",
+          "through": "maker",
+          "policy": "policies/maker-data-missing",
+          "activePolicy": "policies/maker-data-missing",
+          "input": null,
+          "start": "MAKER",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 11,
+              "text": "always needed"
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": null
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "engines started",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A missing file is made up."
+        },
+        {
+          "id": "DOR-20",
+          "title": "only looks similar: subnet., network[, https, http://, the word opa",
+          "through": "adapter",
+          "policy": "policies/maker-lookalike",
+          "activePolicy": "policies/maker-lookalike",
+          "input": "inputs/dor-20.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 7,
+              "text": "No bundle is made if any Rego file has, anywhere (also in a comment or a text), one of these: the names `http`, `net` or `opa` followed by a dot or a square bracket, or the words `match_schema` or `verify_schema`"
+            }
+          ],
+          "expect": [
+            {
+              "at": "maker",
+              "value": {
+                "bundle": "made"
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "policy digest",
+              "value": "sha256:fa31e7b389b92795658164a99f78f0d65852c33de57291a2f19d3359563fa631",
+              "basis": "contract"
+            },
+            {
+              "at": "engine",
+              "value": {
+                "status": 200,
+                "result": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "engine"
+            },
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [],
+                  "ttlSeconds": 0
+                }
+              },
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The search finds parts of other names, so good policies cannot be used."
+        }
+      ]
+    },
+    {
+      "group": "Network",
+      "cases": [
+        {
+          "id": "NET-01",
+          "title": "proxy variables set",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/net-01.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "environment": {
+            "HTTP_PROXY": "http://127.0.0.1:18099",
+            "HTTPS_PROXY": "http://127.0.0.1:18099",
+            "ALL_PROXY": "http://127.0.0.1:18099",
+            "http_proxy": "http://127.0.0.1:18099",
+            "https_proxy": "http://127.0.0.1:18099",
+            "all_proxy": "http://127.0.0.1:18099",
+            "NO_PROXY": "",
+            "no_proxy": ""
+          },
+          "proves": [
+            {
+              "from": "extract",
+              "text": "http.client to literal 127.0.0.1 with ?provenance=true."
+            },
+            {
+              "from": "extract",
+              "text": "proxy variables set"
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "decision": {
+                  "allowed": true,
+                  "reasonCode": "ALLOW",
+                  "obligations": [
+                    "log-access",
+                    "mask-output"
+                  ],
+                  "ttlSeconds": 30
+                }
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "connections at 127.0.0.1:18099",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "Questions leave by a proxy that the surroundings name."
+        },
+        {
+          "id": "NET-02",
+          "title": "redirect 302, itself with a good body",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/net-02.json",
+          "start": "PEER",
+          "deadlineSeconds": 2.0,
+          "reply": "replies/redirect-302.json",
+          "redirectTarget": "replies/redirect-target.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 9,
+              "text": "Everything else, 201, 204 and every redirect included, is refused: OPA_NON_SUCCESS. A redirect is never followed."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_NON_SUCCESS",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "connections at 127.0.0.1:18098",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The body of a redirect is used, or the redirect is followed to the allow that waits there."
+        },
+        {
+          "id": "NET-03",
+          "title": "redirect 307, itself with a good body",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/net-03.json",
+          "start": "PEER",
+          "deadlineSeconds": 2.0,
+          "reply": "replies/redirect-307.json",
+          "redirectTarget": "replies/redirect-target.json",
+          "proves": [
+            {
+              "from": "answers",
+              "answer": 9,
+              "text": "Everything else, 201, 204 and every redirect included, is refused: OPA_NON_SUCCESS. A redirect is never followed."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract"
+            },
+            {
+              "at": "outcome, name",
+              "value": "OPA_NON_SUCCESS",
+              "basis": "contract",
+              "finer": true
+            },
+            {
+              "at": "connections at 127.0.0.1:18098",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The body of a redirect is used, or the redirect is followed to the allow that waits there."
+        },
+        {
+          "id": "NET-04",
+          "title": "start with --skip-version-check",
+          "through": "start",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": null,
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "start with and without --skip-version-check, attempts counted"
+            }
+          ],
+          "expect": [
+            {
+              "at": "attempts to leave (name lookups and connections) in the first 60 s",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "The engine calls out in spite of the flag."
+        },
+        {
+          "id": "NET-05",
+          "title": "control: start without --skip-version-check",
+          "through": "start",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": null,
+          "start": "S2",
+          "deadlineSeconds": 2.0,
+          "proves": [
+            {
+              "from": "extract",
+              "text": "The start without --skip-version-check is the control: if no attempt is counted there, the counter proves nothing."
+            }
+          ],
+          "expect": [
+            {
+              "at": "attempts to leave (name lookups and connections) in the first 60 s",
+              "value": {
+                "atLeast": 1
+              },
+              "basis": "engine",
+              "note": "the engine looks for a newer version soon after the start"
+            }
+          ],
+          "ifItFails": "The counter sees nothing: NET-04 is VOID."
+        },
+        {
+          "id": "NET-06",
+          "title": "engine address given as localhost",
+          "through": "adapter",
+          "policy": "policies/answers-v1",
+          "activePolicy": "policies/answers-v1",
+          "input": "inputs/net-06.json",
+          "start": "S1",
+          "deadlineSeconds": 2.0,
+          "engineHost": "localhost",
+          "proves": [
+            {
+              "from": "extract",
+              "text": "\"localhost\" is no longer accepted."
+            }
+          ],
+          "expect": [
+            {
+              "at": "outcome",
+              "value": {
+                "allowed": false,
+                "refused": true
+              },
+              "basis": "contract",
+              "note": "a refusal to start with this address is a pass too"
+            },
+            {
+              "at": "questions that reached the engine",
+              "value": 0,
+              "basis": "contract"
+            }
+          ],
+          "ifItFails": "A name that the host file decides is trusted."
+        }
+      ]
+    }
+  ]
+}

@@ -37,9 +37,10 @@ spec:
           livenessProbe: {httpGet: {path: /health/live, port: http}, initialDelaySeconds: 5, periodSeconds: 10}
           readinessProbe: {httpGet: {path: /health/ready, port: http}, initialDelaySeconds: 5, periodSeconds: 5}
 {{- if .Values.opa.enabled }}
+{{- if not .Values.networkPolicy.enabled }}{{ fail "networkPolicy.enabled must be true when OPA is enabled" }}{{ end }}
         - name: opa
           image: {{ include "policy-decision.opaImage" . | quote }}
-          args: ["run", "--server", "--addr=127.0.0.1:8181", "/var/run/planeon/trust"]
+          args: ["run", "--server", "--addr=127.0.0.1:8181", "--skip-version-check", "--bundle", "/var/run/planeon/engine/bundle.tar.gz"]
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {cpu: 250m, memory: 256Mi}
@@ -48,7 +49,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: ["ALL"]}
           volumeMounts:
-            - {name: trust-material, mountPath: /var/run/planeon/trust, readOnly: true}
+            - {name: engine-bundle, mountPath: /var/run/planeon/engine, readOnly: true}
             - {name: opa-tmp, mountPath: /tmp}
 {{- end }}
       volumes:
@@ -57,4 +58,8 @@ spec:
         - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
 {{- if .Values.opa.enabled }}
         - {name: opa-tmp, emptyDir: {sizeLimit: 32Mi}}
+        - name: engine-bundle
+          secret:
+            secretName: {{ required "existingSecrets.engineBundle is required when OPA is enabled" .Values.existingSecrets.engineBundle | quote }}
+            items: [{key: bundle.tar.gz, path: bundle.tar.gz}]
 {{- end }}

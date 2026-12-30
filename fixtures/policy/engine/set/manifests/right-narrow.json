@@ -1,0 +1,8 @@
+{
+  "revision": "@POLICY_DIGEST@",
+  "rego_version": 1,
+  "roots": [
+    "planeon",
+    "r12"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "input": {
+    "organizationId": "r12-org-a",
+    "subjectId": "r12-user-1",
+    "action": "r12.members",
+    "resource": {
+      "kind": "r12.thing",
+      "id": "r12-1"
+    },
+    "attributes": {
+      "testCase": "ans-08"
+    },
+    "mutation": false,
+    "policyDigest": "@POLICY_DIGEST@"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "S1": {
+    "what": "the contract's start line, bundle from the maker's packer",
+    "args": [
+      "run",
+      "--server",
+      "--addr=127.0.0.1:8181",
+      "--skip-version-check",
+      "--bundle",
+      "<bundle>"
+    ]
+  },
+  "S1M": {
+    "what": "as S1, but the bundle carries the manifest that the case names",
+    "args": [
+      "run",
+      "--server",
+      "--addr=127.0.0.1:8181",
+      "--skip-version-check",
+      "--bundle",
+      "<bundle>"
+    ]
+  },
+  "S2": {
+    "what": "control: S1 without --skip-version-check",
+    "args": [
+      "run",
+      "--server",
+      "--addr=127.0.0.1:8181",
+      "--bundle",
+      "<bundle>"
+    ]
+  },
+  "S3": {
+    "what": "policy.rego and data.json as plain files, no bundle",
+    "args": [
+      "run",
+      "--server",
+      "--addr=127.0.0.1:8181",
+      "--skip-version-check",
+      "<policy.rego>",
+      "<data.json>"
+    ]
+  },
+  "S4": {
+    "what": "two bundles: the case's policy with right-narrow, second-bundle/ with second",
+    "args": [
+      "run",
+      "--server",
+      "--addr=127.0.0.1:8181",
+      "--skip-version-check",
+      "--bundle",
+      "<bundle 1>",
+      "--bundle",
+      "<bundle 2>"
+    ]
+  },
+  "MAKER": {
+    "what": "no engine; the policy goes through the maker's packer and checks",
+    "args": []
+  },
+  "NONE": {
+    "what": "no engine; nothing listens on 127.0.0.1:8181",
+    "args": []
+  },
+  "PEER": {
+    "what": "no engine; a small listener on 127.0.0.1:8181 sends the reply that the case names",
+    "args": []
+  }
+}

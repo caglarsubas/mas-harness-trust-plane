@@ -82,6 +82,18 @@ class ClientAsgiTests(unittest.TestCase):
             status, body, _ = asyncio.run(call_app(app, "GET", "/missing", None, None))
             self.assertEqual((status, body["reasonCode"]), (404, "ROUTE_NOT_FOUND"))
 
+    def test_deep_body_is_malformed_whoever_sends_it(self):
+        app = PolicyAsgiApp(self.core, readiness_organization_id="acme.one")
+        for levels in (65, 300, 600, 2000, 30000):
+            for opening, closing in (("[", "]"), ('{"a":', "}")):
+                body = (opening * levels + "1" + closing * levels).encode()
+                if len(body) > 65536:
+                    continue
+                for token in (self.token, "no.good.token"):
+                    with self.subTest(levels=levels, opening=opening, token=token[:2]):
+                        status, reply, _ = asyncio.run(call_app(app, "POST", "/trust/v1/policy:decide", body, token))
+                        self.assertEqual((status, reply["reasonCode"]), (400, "REQUEST_MALFORMED"))
+
     def test_readiness_requires_active_policy_and_reachable_backend(self):
         unreachable, *_ = service(ready=False)
         app = PolicyAsgiApp(unreachable, readiness_organization_id="acme.one")
@@ -91,7 +103,7 @@ class ClientAsgiTests(unittest.TestCase):
 
 
 async def call_app(app, method, path, body, token):
-    encoded = b"" if body is None else json.dumps(body).encode()
+    encoded = body if isinstance(body, bytes) else b"" if body is None else json.dumps(body).encode()
     headers = [(b"content-type", b"application/json")]
     if token:
         headers.append((b"authorization", f"Bearer {token}".encode()))

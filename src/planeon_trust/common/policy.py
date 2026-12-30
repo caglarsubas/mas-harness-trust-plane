@@ -260,7 +260,8 @@ class PolicyManager:
                 raise PolicyDenied("POLICY_EXPIRED")
             return policy
 
-    def revoke(self, organization_id: str, policy_digest: str) -> None:
+    def revoke(self, organization_id: str, policy_digest: str) -> bool:
+        """The digest can never become active again. True if it was the active or the last known good policy's."""
         require_digest(policy_digest, "policyDigest")
         with self._lock:
             state = self.state(organization_id)
@@ -269,6 +270,7 @@ class PolicyManager:
             last = None if state.last_known_good and state.last_known_good.policy_digest == policy_digest else state.last_known_good
             self._states[organization_id] = PolicyState(active, last, revoked)
             self._on_trust_change()
+            return active is not state.active or last is not state.last_known_good
 
     def rollback(self, organization_id: str, *, now: datetime) -> VerifiedPolicy:
         current = require_now(now)

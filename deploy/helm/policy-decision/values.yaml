@@ -11,6 +11,7 @@ opa:
 existingSecrets:
   trustMaterial: ""
   database: ""
+  engineBundle: ""
 service:
   port: 8080
 resources:
