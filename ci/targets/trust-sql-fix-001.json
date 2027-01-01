@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "TRUST-SQL-FIX-001",
+  "targets": [
+    {
+      "name": "trust-sql-migrations",
+      "acceptedVariables": {},
+      "argvTemplate": [["python3", "-I", "-B", "-m", "unittest", "discover", "-s", "tests/foundation", "-p", "test_migrations.py"]]
+    }
+  ]
+}
