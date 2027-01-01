@@ -7,6 +7,7 @@ from unittest import mock
 
 from planeon_trust.common.asgi import PolicyAsgiApp
 from planeon_trust.common.client import PolicyClient, PolicyDenied
+from planeon_trust.common.json_io import JsonNumberError, load_json_bytes
 
 from tests.foundation.support import NOW, REQUEST, service, tokens
 
@@ -93,6 +94,21 @@ class ClientAsgiTests(unittest.TestCase):
                     with self.subTest(levels=levels, opening=opening, token=token[:2]):
                         status, reply, _ = asyncio.run(call_app(app, "POST", "/trust/v1/policy:decide", body, token))
                         self.assertEqual((status, reply["reasonCode"]), (400, "REQUEST_MALFORMED"))
+
+    def test_a_number_too_large_for_python_is_no_json(self):
+        """1e400 is good JSON, but Python makes infinity of it, and infinity cannot be written as JSON again."""
+        for text in ("1e400", "-1e400", "1" * 400 + ".0", '{"a": [0, {"b": 1e309}]}'):
+            with self.subTest(text=text[:12]), self.assertRaises(JsonNumberError):
+                load_json_bytes(text.encode())
+        for text, value in (("1.5", 1.5), ("-2e3", -2000.0), ("1e308", 1e308), ("1e-400", 0.0), ("7", 7)):
+            with self.subTest(text=text):
+                self.assertEqual(load_json_bytes(text.encode()), value)
+
+    def test_a_question_with_such_a_number_is_malformed(self):
+        app = PolicyAsgiApp(self.core, readiness_organization_id="acme.one")
+        body = json.dumps({**REQUEST, "attributes": {"amount": 0}}).replace('"amount": 0', '"amount": 1e400').encode()
+        status, reply, _ = asyncio.run(call_app(app, "POST", "/trust/v1/policy:decide", body, self.token))
+        self.assertEqual((status, reply["reasonCode"]), (400, "REQUEST_MALFORMED"))
 
     def test_readiness_requires_active_policy_and_reachable_backend(self):
         unreachable, *_ = service(ready=False)

@@ -115,6 +115,9 @@ def load_registry(raw: object) -> Mapping[str, IssuerConfig]:
             raise JsonContractError("issuer must be an exact HTTPS identifier")
         if issuer in issuers:
             raise JsonContractError("issuer is duplicated")
+        organization = _stable_id(item["organizationId"], "organizationId")
+        if any(organization == known.organization_id for known in issuers.values()):
+            raise JsonContractError("organization is duplicated")
         algorithms = _string_set(item["allowedAlgorithms"], "allowedAlgorithms")
         if not algorithms <= ALGORITHMS:
             raise JsonContractError("issuer algorithm is unsupported")
@@ -140,7 +143,7 @@ def load_registry(raw: object) -> Mapping[str, IssuerConfig]:
         issuers[issuer] = IssuerConfig(
             issuer=issuer,
             audiences=_string_set(item["audiences"], "audiences"),
-            organization_id=_stable_id(item["organizationId"], "organizationId"),
+            organization_id=organization,
             allowed_algorithms=algorithms,
             tenant_claim=tenant_claim,
             tenant_value=_stable_id(item["tenantValue"], "tenantValue"),

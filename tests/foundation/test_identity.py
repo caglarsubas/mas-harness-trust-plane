@@ -7,6 +7,7 @@ import unittest
 from datetime import timedelta
 
 from planeon_trust.common.identity import IdentityDenied, IdentityVerifier, TokenIdentityTracker, load_registry
+from planeon_trust.common.json_io import JsonContractError
 
 from tests.foundation.support import FIXTURES, NOW, document, registry, tokens
 
@@ -18,10 +19,12 @@ def encode(value: bytes) -> str:
 class IdentityTests(unittest.TestCase):
     def test_rs_es_and_ed_vectors_derive_server_identity(self):
         verifier = IdentityVerifier(registry())
+        organizations = {"RS256": "acme.one", "ES256": "acme.es", "EdDSA": "acme.ed"}
+        self.assertEqual(set(tokens()), set(organizations))
         for algorithm, token in tokens().items():
             with self.subTest(algorithm=algorithm):
                 identity = verifier.verify(token, now=NOW)
-                self.assertEqual(identity.organization_id, "acme.one")
+                self.assertEqual(identity.organization_id, organizations[algorithm])
                 self.assertEqual(identity.subject_id, "subject.alice")
                 self.assertTrue(identity.token_identity_digest.startswith("sha256:"))
                 self.assertNotIn(token, repr(identity))
@@ -55,6 +58,17 @@ class IdentityTests(unittest.TestCase):
             altered["issuers"][0][field] = value
             with self.subTest(reason=reason), self.assertRaisesRegex(IdentityDenied, reason):
                 IdentityVerifier(load_registry(altered)).verify(tokens()["RS256"], now=NOW)
+
+    def test_registry_names_each_organization_and_issuer_once(self):
+        source = document(FIXTURES / "oidc-registry.json")
+        self.assertEqual(len(load_registry(source)), 3)
+        for field, other, words in [("organizationId", "tenantValue", "organization is duplicated"), ("issuer", "tenantValue", "issuer is duplicated")]:
+            for second in (1, 2):
+                altered = copy.deepcopy(source)
+                altered["issuers"][second][field] = altered["issuers"][0][field]
+                altered["issuers"][second][other] = "another"
+                with self.subTest(field=field, second=second), self.assertRaisesRegex(JsonContractError, words):
+                    load_registry(altered)
 
     def test_time_and_duplicate_json_fail_closed(self):
         verifier = IdentityVerifier(registry())

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import stat
 from pathlib import Path
@@ -17,7 +18,7 @@ class JsonContractError(ValueError):
 
 
 class JsonNumberError(JsonContractError):
-    """A whole number with more digits than Python reads (4300)."""
+    """A number that Python cannot hold: a whole one with more than 4300 digits, or one that becomes infinity."""
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -34,6 +35,13 @@ def _whole_number(text: str) -> int:
         return int(text)
     except ValueError as exc:
         raise JsonNumberError("JSON number is too long") from exc
+
+
+def _finite_number(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise JsonNumberError("JSON number is too large")
+    return value
 
 
 def _no_number(text: str) -> None:
@@ -53,7 +61,7 @@ def load_json_bytes(data: bytes, *, maximum: int = 65536) -> Any:
     if not isinstance(data, bytes) or not data or len(data) > maximum:
         raise JsonContractError("JSON input size is invalid")
     try:
-        value = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_int=_whole_number, parse_constant=_no_number)
+        value = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object, parse_int=_whole_number, parse_float=_finite_number, parse_constant=_no_number)
     except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise JsonContractError("JSON input is malformed") from exc
     _require_shallow(value)
