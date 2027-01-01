@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime, timedelta
 from typing import Any, Mapping
@@ -17,6 +18,7 @@ from .time import render_timestamp, require_now
 
 DECISION_SCHEMA = "harness.planeon.ai/policy-decision/v1alpha1"
 OUTBOX_SCHEMA = "harness.planeon.ai/internal-outbox/v1alpha1"
+SHORT_PERSON_ID = re.compile("person\\.[0-9a-f]{64}")  # the engine gets this form from policy:decideList alone
 MAX_REQUEST_DEPTH = 8
 MAX_COLLECTION_ITEMS = 128
 
@@ -110,6 +112,8 @@ class DecisionService:
             raise DecisionDenied(exc.reason_code) from exc
         except PolicyDenied as exc:
             raise DecisionDenied(exc.reason_code) from exc
+        if SHORT_PERSON_ID.fullmatch(admitted.subject_id) is not None:
+            raise DecisionDenied("SUBJECT_FORM_RESERVED")
         try:
             request_digest = digest_json(request)
             subject_digest = opaque_digest(admitted.subject_id)

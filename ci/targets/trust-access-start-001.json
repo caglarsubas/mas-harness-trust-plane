@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "TRUST-ACCESS-START-001",
+  "targets": [
+    {
+      "name": "trust-access-start",
+      "acceptedVariables": {},
+      "argvTemplate": [["python3", "-B", "ci/handlers/trust_access_start_001_tests.py"]]
+    }
+  ]
+}
