@@ -28,7 +28,7 @@ class DispatchPortingTests(unittest.TestCase):
         rules = load_rules(ROOT / "ci/targets")
         self.assertEqual(
             {rule.name for rule in rules},
-            {"help", "prefetch", "policy-vectors", "guardrail-vectors", "streaming-failure-matrix", "usage-vectors", "observability-smoke", "authority-boundary", "security", "zero-bill", "trust-fix-002-regression", "trust-safe-adopt-dossiers", "trust-safe-opa-engine"},
+            {"help", "prefetch", "policy-vectors", "guardrail-vectors", "streaming-failure-matrix", "usage-vectors", "observability-smoke", "authority-boundary", "security", "zero-bill", "trust-fix-002-regression", "trust-safe-adopt-dossiers", "trust-safe-opa-engine", "trust-sql-migrations"},
         )
         owners = {
             name: [rule.packet_id for rule in rules if rule.name == name]
@@ -43,6 +43,7 @@ class DispatchPortingTests(unittest.TestCase):
         self.assertEqual(owners["observability-smoke"], ["TRUST-OBS-001"])
         self.assertEqual(owners["authority-boundary"], ["TRUST-FIX-001"])
         self.assertEqual(owners["trust-safe-opa-engine"], ["TRUST-SAFE-OPA-001"])
+        self.assertEqual(owners["trust-sql-migrations"], ["TRUST-SQL-FIX-001"])
         with self.assertRaisesRegex(TargetDescriptorError, "zero applicable handlers"):
             dispatch("missing", {}, ROOT / "ci/targets")
 
