@@ -8,11 +8,11 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
+from .access_token import AccessTokenVerifier, load_registry_file
 from .asgi import PolicyAsgiApp
 from .cache import DecisionCache
 from .decide_list import DecideListService, KnownCaller
 from .decision import DecisionService
-from .identity import IdentityVerifier, load_registry_file
 from .listener import serve
 from .opa import OpaClient
 from .policy import PolicyDenied, PolicyManager
@@ -51,7 +51,7 @@ def make_app(settings: Mapping[str, Any], *, now: datetime) -> PolicyAsgiApp:
     if {issuer.organization_id for issuer in registry.values()} != {policy.organization_id}:
         raise StartRefused("the registry and the policy must both be for the same one organization")
     store = AtomicMemoryStore()
-    service = DecisionService(identity=IdentityVerifier(registry), policies=policies, opa=OpaClient(), cache=cache, store=store)
+    service = DecisionService(identity=AccessTokenVerifier(registry, service="policy-decision"), policies=policies, opa=OpaClient(), cache=cache, store=store)
     caller = _caller(settings)
     many = None if caller is None else DecideListService(policies=policies, store=store, organization_id=policy.organization_id, caller=caller)
     return PolicyAsgiApp(service, readiness_organization_id=policy.organization_id, decide_list=many)

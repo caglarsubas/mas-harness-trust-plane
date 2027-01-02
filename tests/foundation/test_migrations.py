@@ -55,6 +55,14 @@ class MigrationFilesTests(unittest.TestCase):
                 if "SECURITY DEFINER" in head:
                     self.assertRegex(head, r"SET search_path = pg_catalog, (?:\w+, )*pg_temp\s")
 
+    def test_every_rule_brings_its_own_settings(self) -> None:
+        rules = re.findall(r"CREATE FUNCTION ([\w.]+)\(\) RETURNS trigger\s+(.*?)AS \$\$(.*?)\$\$;", ALL, re.DOTALL)
+        rules = [(name, head) for name, head, body in rules if not re.fullmatch(r"\s*BEGIN\s+RAISE EXCEPTION '[^']*';\s+END;?\s*", body)]
+        self.assertEqual({name for name, _ in rules}, {"policy.guard_policy_change", "guardrails.guard_profile_state"})
+        for name, head in rules:
+            with self.subTest(rule=name):
+                self.assertRegex(head, r"SET search_path = pg_catalog, pg_temp\s")
+
     def test_the_calls_reach_every_table(self) -> None:
         tables = re.findall(r"CREATE TABLE ([\w.]+)", ALL)
         self.assertEqual(len(tables), 17)

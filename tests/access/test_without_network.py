@@ -142,6 +142,8 @@ class WithoutNetworkTests(unittest.TestCase):
         registry = json.loads(Path(self.settings["oidcRegistryFile"]).read_text(encoding="utf-8"))
         twice = self.folder / "twice.json"
         twice.write_text(json.dumps({**registry, "issuers": [*registry["issuers"], {**self.sign_in.entry(), "issuer": "https://other.example.invalid"}]}), encoding="utf-8")
+        before = self.folder / "before.json"
+        before.write_text(json.dumps({**registry, "schemaVersion": "harness.planeon.ai/oidc-tenant-registry/v1alpha1"}), encoding="utf-8")
         registry["issuers"][0]["jwks"]["keys"][0]["alg"] = []
         odd = self.folder / "odd.json"
         odd.write_text(json.dumps(registry), encoding="utf-8")
@@ -161,7 +163,8 @@ class WithoutNetworkTests(unittest.TestCase):
             ("a file is broken", {**good, "oidcRegistryFile": str(broken)}, "oidcRegistryFile"),
             ("another key set", {**good, "policyKeysetFile": foreign["policyKeysetFile"]}, "TENANT_MISMATCH"),
             ("two organizations", two, "one sign-in service"),
-            ("one organization twice", {**good, "oidcRegistryFile": str(twice)}, "no usable registry of sign-in services"),
+            ("one organization twice", {**good, "oidcRegistryFile": str(twice)}, "an organization stands twice"),
+            ("a registry in the form of before", {**good, "oidcRegistryFile": str(before)}, "no usable registry of sign-in services"),
             ("a key whose algorithm is a list", {**good, "oidcRegistryFile": str(odd)}, "oidcRegistryFile"),
             ("the policy of another organization", {**good, "oidcRegistryFile": foreign["oidcRegistryFile"]}, "one organization"),
             ("a caller without a key", {**good, "callerId": "workload." + "c" * 64}, "together"),
@@ -176,7 +179,8 @@ class WithoutNetworkTests(unittest.TestCase):
                 self.addCleanup(process.kill)
                 out, err = process.communicate(timeout=15)
                 self.assertEqual((process.returncode, out), (64, ""))
-                self.assertEqual(len(err.splitlines()), 1, err)
+                *more, _ = err.splitlines()  # the check of the registry says in a line of its own what is wrong with it
+                self.assertTrue(all(line.startswith("ERROR planeon_trust.common.access_token the registry of issuers is refused: ") for line in more) and len(more) < 2, err)
                 self.assertIn(words, err)
                 self.assertNotIn("secret-text", err)
 

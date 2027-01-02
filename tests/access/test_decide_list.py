@@ -13,10 +13,10 @@ from pathlib import Path
 from unittest import mock
 
 from planeon_trust.common.asgi import PolicyAsgiApp
+from planeon_trust.common.access_token import AccessTokenVerifier, load_registry_file
 from planeon_trust.common.cache import DecisionCache
 from planeon_trust.common.decide_list import DecideListService, KnownCaller, short_person_id
 from planeon_trust.common.decision import DecisionService
-from planeon_trust.common.identity import IdentityVerifier, load_registry_file
 from planeon_trust.common.opa import OpaClient
 from planeon_trust.common.policy import PolicyManager
 from planeon_trust.common.storage import AtomicMemoryStore
@@ -61,7 +61,7 @@ class DecideListTests(unittest.TestCase):
             engine=self.engine, clock=lambda: self.now, steady=lambda: self.steady,
         )
         core = DecisionService(
-            identity=IdentityVerifier(load_registry_file(self.settings["oidcRegistryFile"])), policies=self.policies,
+            identity=AccessTokenVerifier(load_registry_file(self.settings["oidcRegistryFile"]), service="policy-decision"), policies=self.policies,
             opa=OpaClient(transport=self.transport), cache=DecisionCache(), store=self.store,
         )
         self.app = PolicyAsgiApp(core, readiness_organization_id=ORGANIZATION, decide_list=self.service)

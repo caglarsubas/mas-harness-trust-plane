@@ -7,9 +7,10 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Mapping
 
+from .access_token import AccessTokenVerifier, TokenRefused
 from .cache import CacheKey, DecisionCache
 from .canonical import digest_json, opaque_digest
-from .identity import IdentityDenied, IdentityVerifier, contains_tenant_identity
+from .identity import contains_tenant_identity
 from .opa import READINESS_ACTION, OpaClient, OpaDenied, OpaDecision
 from .policy import PolicyDenied, PolicyManager, VerifiedPolicy
 from .storage import AtomicMemoryStore, StorageDenied
@@ -77,7 +78,7 @@ class DecisionService:
     def __init__(
         self,
         *,
-        identity: IdentityVerifier,
+        identity: AccessTokenVerifier,
         policies: PolicyManager,
         opa: OpaClient,
         cache: DecisionCache,
@@ -108,7 +109,7 @@ class DecisionService:
         try:
             admitted = self.identity.verify(bearer_token, now=current)
             policy = self.policies.active(admitted.organization_id, now=current)
-        except IdentityDenied as exc:
+        except TokenRefused as exc:
             raise DecisionDenied(exc.reason_code) from exc
         except PolicyDenied as exc:
             raise DecisionDenied(exc.reason_code) from exc
@@ -158,7 +159,7 @@ class DecisionService:
             cache_hit = False
             if isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 raise
-        response = self._response(admitted.organization_id, admitted.subject_id, request_digest, policy, outcome, current)
+        response = self._response(admitted.organization_id, admitted.subject_id, request_digest, policy, outcome, current, admitted.expires_at)
         decision_record = {
             "decisionId": response["decisionId"],
             "organizationId": admitted.organization_id,
@@ -217,9 +218,10 @@ class DecisionService:
         policy: VerifiedPolicy,
         outcome: OpaDecision,
         now: datetime,
+        token_end: datetime,
     ) -> dict[str, object]:
         ttl = outcome.ttl_seconds if outcome.allowed else 0
-        expires = min(policy.expires_at, now + timedelta(seconds=max(1, ttl)))
+        expires = min(policy.expires_at, token_end, now + timedelta(seconds=max(1, ttl)))
         return {
             "schemaVersion": DECISION_SCHEMA,
             "decisionId": f"decision.{uuid.uuid4().hex}",

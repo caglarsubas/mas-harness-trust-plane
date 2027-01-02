@@ -51,17 +51,18 @@ class SignIn:
         public = b64url_encode(self._key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw))
         key = {"kty": "OKP", "kid": "sign-in", "use": "sig", "alg": "EdDSA", "crv": "Ed25519", "x": public}
         return material.issuer_entry(
-            issuer=self.issuer, audience="planeon-trust", organization=self.organization, tenant_claim="planeon_org",
+            issuer=self.issuer, audiences={"policy-decision": "planeon-trust", "orchestration-api": "orchestration"}, client_ids=["console"], organization=self.organization, tenant_claim="planeon_org",
             tenant_value=self.organization, algorithm="EdDSA", jwks={"keys": [key]},
         )
 
     def token(self, person: str, **changed: object) -> str:
+        """A claim that is given as ... is left out."""
         at = int(time.time())
         claims = {
             "iss": self.issuer, "aud": "planeon-trust", "sub": person, "iat": at, "nbf": at, "exp": at + 300,
             "jti": uuid.uuid4().hex, "planeon_org": self.organization, **changed,
         }
-        message = ".".join(b64url_encode(json.dumps(part).encode()) for part in ({"alg": "EdDSA", "kid": "sign-in", "typ": "JWT"}, claims))
+        message = ".".join(b64url_encode(json.dumps(part).encode()) for part in ({"alg": "EdDSA", "kid": "sign-in", "typ": "JWT"}, {name: value for name, value in claims.items() if value is not ...}))
         return f"{message}.{b64url_encode(self._key.sign(message.encode('ascii')))}"
 
 
@@ -69,8 +70,20 @@ def questions(sign_in: SignIn) -> list[tuple[str, str | None, dict[str, object],
     """Name, token, question, and what has to come back: status, allowed, reason."""
     at = int(time.time())
     one, short = sign_in.token("person.one"), sign_in.token(short_person_id(sign_in.organization, sign_in.issuer, "person.one"))
-    no = (200, False, "DEFAULT_DENY")
+    no, elsewhere = (200, False, "DEFAULT_DENY"), (403, False, "AUDIENCE_MISMATCH")
+    # What Keycloak 26 puts beside the claims of the list, and what it leaves out.
+    more = {"nbf": ..., "typ": "Bearer", "azp": "gateway", "sid": "a-session", "scope": ""}
     return [
+        ("a token in Keycloak's form", sign_in.token("person.one", **more), QUESTION, (200, True, None)),
+        ("the same without a jti", sign_in.token("person.one", **more, jti=...), TASK, (200, True, None)),
+        ("roles, groups and a scope that promise more", sign_in.token("person.two", **{**more, "scope": "admin task:submit"}, realm_access={"roles": ["admin"]}, groups=["staff"], rights=RIGHTS), TASK, no),
+        ("a stranger beside us in aud", sign_in.token("person.one", **more, aud=["planeon-trust", "account"]), QUESTION, (200, True, None)),
+        ("another service of ours beside us in aud", sign_in.token("person.one", **more, aud=["planeon-trust", "orchestration"]), QUESTION, elsewhere),
+        ("a client of ours beside us in aud", sign_in.token("person.one", **more, aud=["planeon-trust", "console"]), QUESTION, elsewhere),
+        ("an ID token", sign_in.token("person.one", **{**more, "typ": "ID"}, aud="console", nonce="n"), QUESTION, elsewhere),
+        ("a refresh token", sign_in.token("person.one", **{**more, "typ": "Refresh"}, aud=sign_in.issuer), QUESTION, elsewhere),
+        ("a token that is bound to a key", sign_in.token("person.one", **more, cnf={"jkt": "x"}), QUESTION, (403, False, "TOKEN_MALFORMED")),
+        ("a program's own token, without an organization", sign_in.token("service-account-gateway", **more, planeon_org=...), QUESTION, (403, False, "TOKEN_MALFORMED")),
         ("the person with the right", one, QUESTION, (200, True, None)),
         ("the person with the right to start a task", one, TASK, (200, True, None)),
         ("the start of a task that is not called a change", one, {**TASK, "mutation": False}, no),

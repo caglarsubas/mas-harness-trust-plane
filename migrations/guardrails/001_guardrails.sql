@@ -131,7 +131,7 @@ $$;
 ALTER FUNCTION guardrails.reject_append_only_change() OWNER TO planeon_guardrail_owner;
 
 CREATE FUNCTION guardrails.guard_profile_state() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   -- Two writers of one profile wait for each other, and the second one sees what the first one wrote.
   IF current_setting('transaction_isolation') IS DISTINCT FROM 'read committed' THEN RAISE EXCEPTION 'a profile state is written under read committed alone'; END IF;

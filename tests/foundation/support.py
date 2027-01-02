@@ -4,9 +4,10 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from planeon_trust.common import access_token
 from planeon_trust.common.cache import DecisionCache
 from planeon_trust.common.decision import DecisionService
-from planeon_trust.common.identity import IdentityVerifier, load_registry
+from planeon_trust.common.identity import load_registry
 from planeon_trust.common.opa import READINESS_ACTION, OpaClient
 from planeon_trust.common.policy import PolicyManager
 from planeon_trust.common.storage import AtomicMemoryStore
@@ -24,6 +25,13 @@ def document(path: Path):
 
 def registry():
     return load_registry(document(FIXTURES / "oidc-registry.json"))
+
+
+def verifier() -> access_token.AccessTokenVerifier:
+    """policy-decision's check of a person's token: the issuers of the same file, in the registry form that this check reads."""
+    more = {"audiences": {"policy-decision": "planeon-trust"}, "clientIds": ["console"], "audiencesForPersonsOnly": True, "tokenType": "JWT"}
+    issuers = [{**issuer, **more} for issuer in document(FIXTURES / "oidc-registry.json")["issuers"]]
+    return access_token.AccessTokenVerifier(access_token.load_registry({"schemaVersion": access_token.REGISTRY_SCHEMA, "issuers": issuers}), service="policy-decision")
 
 
 def tokens():
@@ -63,7 +71,7 @@ def service(fake: FakeOpa | None = None, *, ready: bool = True):
     transport = fake or FakeOpa(failure=None if ready else ConnectionRefusedError())
     store = AtomicMemoryStore()
     result = DecisionService(
-        identity=IdentityVerifier(registry()),
+        identity=verifier(),
         policies=policies,
         opa=OpaClient(transport=transport),
         cache=cache,
