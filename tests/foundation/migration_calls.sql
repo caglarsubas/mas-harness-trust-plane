@@ -3,6 +3,11 @@
 CREATE SCHEMA calls;
 CREATE TABLE calls.outcome (label text PRIMARY KEY, wanted text NOT NULL, got text NOT NULL);
 GRANT USAGE ON SCHEMA calls TO PUBLIC;
+-- A second schema, for calls under other settings.
+CREATE SCHEMA other;
+GRANT USAGE ON SCHEMA other TO PUBLIC;
+CREATE FUNCTION other.never(text, text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT false $$;
+CREATE OPERATOR other.= (LEFTARG = text, RIGHTARG = text, FUNCTION = other.never);
 
 CREATE FUNCTION calls.d(value text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT 'sha256:' || encode(sha256(value::bytea), 'hex') $$;
 CREATE FUNCTION calls.role(short text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
@@ -173,6 +178,10 @@ SELECT calls.try('guardrails: state ' || s || ' of a profile that is not stored'
     FROM (VALUES ('SUPERSEDED', 'profile_state_events_profile'), ('ROLLED_BACK', 'profile_state_events_profile'), ('REVOKED', 'ok')) AS y(s, w);
 SELECT calls.try('guardrails: a profile revoked, then ' || s, w, 'guard-migrator a guardrails.profile_state_events {"state": "REVOKED"}', format('guard-migrator a guardrails.profile_state_events {"event_id": "event.3", "state": "%s"}', s))
     FROM (VALUES ('ACTIVE', 'a revoked profile stays revoked'), ('SUPERSEDED', 'a revoked profile stays revoked'), ('ROLLED_BACK', 'a revoked profile stays revoked'), ('REVOKED', 'ok')) AS y(s, w);
+SELECT calls.try('policy: revoked, then active under other settings', 'a revoked policy stays revoked', 'policy-migrator a = UPDATE policy.policy_bundle SET state = ''REVOKED''',
+    'policy-migrator a = SET LOCAL search_path = other, pg_catalog; UPDATE policy.policy_bundle SET state = ''ACTIVE''');
+SELECT calls.try('guardrails: a profile revoked, then active under other settings', 'a revoked profile stays revoked', 'guard-migrator a guardrails.profile_state_events {"state": "REVOKED"}',
+    'guard-migrator a = SET LOCAL search_path = other, pg_catalog; INSERT INTO guardrails.profile_state_events (event_id, organization_id, profile_id, profile_digest, state, reason_code) VALUES (''event.3'', ''org.a'', ''profile.x'', calls.d(''d:g1''), ''ACTIVE'', ''TEST'')');
 SELECT calls.try('guardrails: a profile revoked, then stored and active', 'a revoked profile stays revoked', 'guard-migrator a guardrails.profile_state_events {"state": "REVOKED", "profile_digest": "d:g2"}',
     'guard-migrator a guardrails.profile_versions {"profile_version": "1.1.0", "profile_digest": "d:g2"}', 'guard-migrator a guardrails.profile_state_events {"event_id": "event.3", "profile_digest": "d:g2"}');
 SELECT calls.try('guardrails: another ' || k || ' revoked', 'ok', format('guard-migrator a guardrails.profile_state_events {"state": "REVOKED", "%s": "%s"}', k, x), 'guard-migrator a guardrails.profile_state_events {"event_id": "event.3"}') FROM (VALUES ('profile_id', 'profile.y'), ('profile_digest', 'd:g2')) AS y(k, x);

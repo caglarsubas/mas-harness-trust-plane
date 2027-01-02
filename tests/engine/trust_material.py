@@ -11,8 +11,8 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from planeon_trust.common.access_token import REGISTRY_SCHEMA, AccessTokenVerifier, load_registry
 from planeon_trust.common.canonical import b64url_encode, canonical_json, digest_bytes
-from planeon_trust.common.identity import IdentityVerifier, REGISTRY_SCHEMA, load_registry
 from planeon_trust.common.policy import ARTIFACT_SCHEMA, ENTRYPOINT, KEYSET_SCHEMA
 from planeon_trust.common.time import render_timestamp
 
@@ -31,21 +31,21 @@ class TrustMaterial:
         self._issuers = {name: f"https://issuer-{number}.example.invalid" for number, name in enumerate(organizations)}
         self._versions: dict[str, tuple[int, str]] = {}
 
-    def verifier(self) -> IdentityVerifier:
+    def verifier(self) -> AccessTokenVerifier:
         key = {"kty": "OKP", "kid": "run", "use": "sig", "alg": "EdDSA", "crv": "Ed25519", "x": self._public}
-        return IdentityVerifier(load_registry({"schemaVersion": REGISTRY_SCHEMA, "issuers": [
+        return AccessTokenVerifier(load_registry({"schemaVersion": REGISTRY_SCHEMA, "issuers": [
             {
-                "issuer": issuer, "audiences": ["planeon-trust"], "organizationId": name, "allowedAlgorithms": ["EdDSA"],
+                "issuer": issuer, "audiences": {"policy-decision": "planeon-trust"}, "clientIds": ["console"], "audiencesForPersonsOnly": True, "tokenType": "JWT", "organizationId": name, "allowedAlgorithms": ["EdDSA"],
                 "tenantClaim": "planeon_org", "tenantValue": f"tenant-{issuer[15:]}", "clockSkewSeconds": 30,
                 "maximumTokenLifetimeSeconds": 600, "jwks": {"keys": [key]},
             } for name, issuer in self._issuers.items()
-        ]}))
+        ]}), service="policy-decision")
 
-    def token(self, organization: str, subject: str) -> str:
+    def token(self, organization: str, subject: str, life: int = 300) -> str:
         issuer, at = self._issuers[organization], int(time.time())
         header = {"alg": "EdDSA", "kid": "run", "typ": "JWT"}
         claims = {
-            "iss": issuer, "aud": "planeon-trust", "sub": subject, "iat": at, "nbf": at, "exp": at + 300,
+            "iss": issuer, "aud": "planeon-trust", "sub": subject, "iat": at, "nbf": at, "exp": at + life,
             "jti": uuid.uuid4().hex, "planeon_org": f"tenant-{issuer[15:]}",
         }
         message = ".".join(b64url_encode(json.dumps(part).encode()) for part in (header, claims))

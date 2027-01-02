@@ -132,7 +132,7 @@ $$;
 ALTER FUNCTION policy.reject_append_only_change() OWNER TO planeon_trust_owner;
 
 CREATE FUNCTION policy.guard_policy_change() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'a policy is never deleted';

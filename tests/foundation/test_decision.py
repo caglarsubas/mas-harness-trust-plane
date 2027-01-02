@@ -158,8 +158,8 @@ class World:
         installed.start()
         test.addCleanup(installed.stop)
 
-    def ask(self, *, organization: str = "acme.one", subject: str = "user-1", at=None, **change):
-        return self.service.decide(self.material.token(organization, subject), {**REQUEST, **change}, now=at or self.now)
+    def ask(self, *, organization: str = "acme.one", subject: str = "user-1", at=None, life: int = 300, **change):
+        return self.service.decide(self.material.token(organization, subject, life), {**REQUEST, **change}, now=at or self.now)
 
     def questions(self) -> list[object]:
         return [json.loads(request.split(b"\r\n\r\n", 1)[1]) for request in self.engine.requests]
@@ -202,6 +202,20 @@ class WholeQuestionTests(unittest.TestCase):
         self.assertEqual(len(world.engine.requests), 4)
         with mock.patch("time.time", return_value=end.timestamp()), self.assertRaises(DecisionDenied):
             world.ask(at=end)
+
+    def test_an_answer_never_ends_after_the_token_that_asks(self):
+        world = World(self, PLAIN, "acme.one")
+        with mock.patch("time.time", return_value=world.now.timestamp()):
+            answers = [world.ask(), world.ask(life=2), world.ask(), world.ask(life=1, mutation=True)]
+            self.assertEqual(len(world.engine.requests), 2)  # the second and the third are the kept answer
+            world.engine.body = {"result": DENY, "provenance": provenance(PLAIN.digest)}
+            answers.append(world.ask(life=1, action="source.write"))
+        self.assertEqual([answer["allowed"] for answer in answers], [True] * 4 + [False])
+        ends = [answer["expiresAt"] for answer in answers]
+        self.assertEqual(ends[1:], [render_timestamp(world.now + timedelta(seconds=seconds)) for seconds in (2, ALLOW["ttlSeconds"], 1, 1)])
+        self.assertEqual(ends[0], ends[2])
+        self.assertGreater(ALLOW["ttlSeconds"], 2)
+        self.assertEqual([record["expiresAt"] for record in world.service.store.snapshot().decisions], ends)
 
     def test_text_outside_ascii_works_in_every_place(self):
         policy = Policy((("lib/\u0131-\U0001f600.rego", b"package lib\n"), ("\u00e9.rego", "package planeon.authz\n# \u00e9\n".encode())), '{"\u00e9":"\u0131"}'.encode())

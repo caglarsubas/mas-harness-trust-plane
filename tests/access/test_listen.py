@@ -326,6 +326,18 @@ class HeadTests(unittest.TestCase):
                     self.assertEqual(got.endswith(b"\r\n\r\n" + refusal), not good)
                     self.assertEqual(self.app.count, int(good and handler is _Calls))
 
+    def test_a_head_of_99_lines_is_read_and_one_line_more_is_refused(self):
+        """The library's limit, held here because nothing else bounds the number."""
+        for port, handler, first, end, refusal in self.PORTS:
+            own = end.count(b"\r\n") - 1  # without the empty line
+            for lines in (99, 100, 20000):
+                with self.subTest(port, lines=lines):
+                    self.app.count = 0
+                    got = answer(handler, self.server, first + b"A:\r\n" * (lines - own) + end + b"{}")
+                    self.assertTrue(got.startswith(b"HTTP/1.1 200 " if lines == 99 else b"HTTP/1.1 431 "), got[:40])
+                    self.assertEqual(got.endswith(b"\r\n\r\n" + refusal), lines != 99)
+                    self.assertEqual(self.app.count, int(lines == 99 and handler is _Calls))
+
     def test_a_first_line_that_is_too_long_is_refused(self):
         for port, handler, first, end, refusal in self.PORTS:
             with self.subTest(port):

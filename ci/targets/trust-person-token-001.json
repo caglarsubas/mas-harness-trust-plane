@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "TRUST-PERSON-TOKEN-001",
+  "targets": [
+    {
+      "name": "trust-person-token",
+      "acceptedVariables": {},
+      "argvTemplate": [["python3", "-B", "ci/handlers/trust_person_token_001_tests.py"]]
+    }
+  ]
+}

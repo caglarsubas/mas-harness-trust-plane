@@ -7,13 +7,12 @@ from unittest import mock
 
 from planeon_trust.common.cache import DecisionCache
 from planeon_trust.common.decision import DecisionService
-from planeon_trust.common.identity import IdentityVerifier
 from planeon_trust.common.opa import OpaClient, validate_endpoint
 from planeon_trust.common.policy import PolicyManager
 from planeon_trust.common.storage import AtomicMemoryStore
 
 from tests.foundation.engine_double import ALLOW, DENY, ScriptedEngine, provenance
-from tests.foundation.support import FIXTURES, NOW, REQUEST, document, registry, tokens
+from tests.foundation.support import FIXTURES, NOW, REQUEST, document, tokens, verifier
 
 
 KEYSET = FIXTURES / "policy-keyset.json"
@@ -27,7 +26,7 @@ def core(*, timeout_seconds: float = 1.0):
     policies = PolicyManager(cache.clear)
     policies.activate(FIXTURES / "v1" / "policy-artifact.json", KEYSET, now=NOW)
     service = DecisionService(
-        identity=IdentityVerifier(registry()),
+        identity=verifier(),
         policies=policies,
         opa=OpaClient(timeout_seconds=timeout_seconds),
         cache=cache,
